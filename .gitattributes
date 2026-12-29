@@ -1,3 +1,6 @@
-# Exclude versioned third-party packages from GitHub language statistics.
-# Keep our JavaScript adapters in modules/ivgobo in the count.
-modules/*-[0-9]*/** linguist-vendored
+# Bundled third-party libraries
+modules/** linguist-vendored
+
+# IVGobo adapters and package registry
+modules/ivgobo/** -linguist-vendored
+modules/registry.json -linguist-vendored
