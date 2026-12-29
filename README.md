@@ -4,7 +4,7 @@
 
 [![Download IVGobo for Mac](assets/download.svg)](https://github.com/vabikclick-rgb/IVGobo/releases/download/v1.0.0/IVGobo-1.0.0-arm64.dmg)
 
-**1.0.0** · Apple silicon · macOS 26 or later · 13.87 MB DMG · [SHA-256](https://github.com/vabikclick-rgb/IVGobo/releases/download/v1.0.0/SHA256SUMS.txt)
+**1.0.0** · Apple silicon · macOS 26 or later · 13.87 MB DMG · 33.8 MB installed · [SHA-256](https://github.com/vabikclick-rgb/IVGobo/releases/download/v1.0.0/SHA256SUMS.txt)
 
 **Turn a description into an editable scene. Render it locally on your Mac.**
 
