@@ -19,7 +19,7 @@ Choose **IVGobo → About IVGobo** for the installed version, developer credits,
 
 ## Start with an agent
 
-Open IVGobo and click **Copy MCP Instructions**. Paste the message into a trusted agent's chat and describe the result you want. If you already have source files, use their dedicated working folder. Your agent can create or reopen the project, save changes and leave the result ready to play.
+Open IVGobo and click **Copy MCP Instructions**. Paste the message into your agent's chat and describe the result you want. If you already have source files, use their dedicated working folder. Your agent can create or reopen the project, save changes and leave the result ready to play.
 
 For example, you might ask for a transparent animated title, then ask for a timing change and two export sizes. IVGobo accepts original scene code. The agent chooses the libraries, visual approach and verification steps. No specific agent or scene format beyond the supported runtime is required.
 
@@ -41,7 +41,7 @@ For an agent-led session, click **Copy MCP Instructions** and describe the task.
 
 For manual setup, choose **New** (⌘N) and save a .ivgobo file in a dedicated folder. Use **Open** (⌘O) or drop a single local file onto the preview. You can open projects, HTML or SVG sources, GLB models and MP4 or MOV clips. Sources and videos for the active project must be in its folder. Click the video or source name to reveal the file in Finder. The preview header shows the resolution and frame rate of the current clip.
 
-One project is active in the window. The file contains the conversation, drafts, scene proposals, export settings and relative media names. Move the entire folder to preserve links. Anyone with the project file can read its contents. **Save As** includes the conversation. Use it in the same folder to recover edits after another writer has changed the file.
+One project is active in the window. The file contains the conversation, drafts, scene proposals, export settings and relative media names. Move the entire folder to preserve links. **Save As** includes the conversation. Use it in the same folder to recover edits after another writer has changed the file.
 
 ## Export and playback
 
@@ -174,7 +174,7 @@ Activity events travel through a local macOS message port. A separate project re
 
 Click **Copy MCP Instructions** and paste the message into your agent's chat with your request. In an empty window this copies a workspace command with no folder picker. With a source or movie open the command includes its folder. An open project supplies its own path and ID.
 
-The message includes the local IVGobo command and the name of the live environment tool. It includes a project or folder path and a project ID when available. It excludes keys, project contents and chat history. Share it with a trusted agent. A connected client can read sources, inspect models, render and create files in the selected folder.
+The message includes the local IVGobo command and the name of the live environment tool. It includes a project or folder path and a project ID when available. It excludes keys, project contents and chat history. A connected client can read sources, inspect models, render and create files in the selected folder.
 
 Copying leaves client settings unchanged. If the agent needs help connecting, its MCP client can use the included `command` and `args` for the `ivgobo` stdio server. Run `ivgobo mcp` in the task folder. If your client starts servers elsewhere, supply the source folder as the next argument. A full path to a specific .ivgobo file works too. Client setup or permission may be required. Use a new connection for another folder.
 
@@ -234,7 +234,7 @@ Press ⌘Return to send or stop. IVGobo sends your export settings and up to eig
 
 Choose **Project tools** above the conversation to work directly in the current project folder. IVGobo starts its own local MCP process and discovers the same tools and arguments that external clients receive. No separate MCP setup, Python installation or external agent is required. Access stays on for this open project until you choose **Draft**, replace or clear the key, close the project or open another one. A project file cannot enable this access.
 
-Use a dedicated project folder and trusted scenes. The assistant can inspect project sources, models and media, run scene code, save new files, render individual frames and movies, and manage batches. It can request source text, model details, filenames, audio analysis, tool results and PNG images or crops. These results go to OpenAI along with the current file selections. Video, audio and GLB inputs are processed locally. Source code may include embedded assets. The API key stays out of the project and local tool calls.
+The assistant can inspect project sources, models and media, run scene code, save new files, render individual frames and movies, and manage batches. It can request source text, model details, filenames, audio analysis, tool results and PNG images or crops. These results go to OpenAI along with the current file selections. Video, audio and GLB inputs are processed locally. Source code may include embedded assets. The API key stays out of the project and local tool calls.
 
 The assistant can make up to 32 requests per message. Follow-ups include earlier tool results from the same turn. Status checks can wait locally for up to 60 seconds per call. Expand **Project actions** under a reply to inspect operation names, output files, job and run IDs and shared-image indicators. Brief receipts stay in the project and recent ones provide context in this mode. Raw tool messages and images are transient. Use the output link or **Files** to open a result.
 
@@ -559,7 +559,7 @@ For a long single-line source, call ivgobo_read with byte offset 0 and a limit o
 
 ivgobo_models returns sha256 for a named model. Optional model_hashes on a render pins up to 32 GLB filenames to those digests, including during batch preflight. Without pins, preflight cannot predict dynamic loads. Check metrics.model_sha256 after rendering for the models actually loaded or verified. A batch refuses conflicting revisions of a given filename before publishing the conflicting output. Resume checks earlier completed steps. Bake files store model dependencies per render, so unrelated files in the directory do not invalidate a bake. Media checks use file identity, length and modification time.
 
-Publication requires exclusive rename on the destination volume. A successful write probe cannot guarantee sufficient space for variable-rate output. Fixed-size DXV3 exports check the total byte requirement. Keep the project file beside the movies for origin lookup after copying without extended attributes.
+Publication requires exclusive rename on the destination volume. Fixed-size DXV3 exports check the total byte requirement. Keep the project file beside the movies for origin lookup after copying without extended attributes.
 
 ### Checking a finished movie
 

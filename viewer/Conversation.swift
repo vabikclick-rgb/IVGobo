@@ -139,13 +139,6 @@ struct Conversation: View {
                             .font(.system(size: 11)).foregroundStyle(Ink.muted).fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                if studio.projectMode {
-                    Text("Can run scenes and save files. Requested source, file details and frames go to OpenAI. Up to \(Prompt.projectRounds) billed requests per message.")
-                        .font(.system(size: 11)).foregroundStyle(Ink.muted).fixedSize(horizontal: false, vertical: true)
-                } else if studio.allowFrames {
-                    Text("Runs attached or proposed scenes locally. Sends up to 2 frames or crops to OpenAI in up to 5 billed requests.")
-                        .font(.system(size: 11)).foregroundStyle(Ink.muted).fixedSize(horizontal: false, vertical: true)
-                }
                 HStack(spacing: 12) {
                     if studio.projectMode {
                         Label("Project access", systemImage: "folder.badge.gearshape")
@@ -373,13 +366,7 @@ struct AssistantSettings: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 17) {
             Label("Assistant settings", systemImage: "bubble.left.and.text.bubble.right").font(.title2.bold())
-            Text("Messages use your OpenAI API account. Each request includes export settings and up to eight recent messages.")
-                .foregroundStyle(Ink.muted).fixedSize(horizontal: false, vertical: true).lineSpacing(2)
-            VStack(alignment: .leading, spacing: 8) {
-                AssistantSelectors(choice: $choice).disabled(studio.replying)
-                Text("Higher effort can take longer and cost more. Model access depends on your OpenAI account.")
-                    .font(.system(size: 12)).foregroundStyle(Ink.muted).fixedSize(horizontal: false, vertical: true)
-            }
+            AssistantSelectors(choice: $choice).disabled(studio.replying)
             VStack(alignment: .leading, spacing: 7) {
                 Text("OpenAI API key").fontWeight(.medium)
                 SecureField("Enter a key for this session", text: $key)
@@ -396,11 +383,9 @@ struct AssistantSettings: View {
                 }.padding(.top, 4).disabled(studio.replying)
             }
             DisclosureGroup("What gets shared with a message") {
-                Text("Draft attachments reset after sending. Source shares HTML or SVG. Model shares GLB metadata. Check frames allows up to two images and five billed requests. Project tools can read sources, run scenes and export in this project folder until you switch modes or projects. Selected filenames, recent action receipts and requested results go to OpenAI. Each requested PNG is sent once. Use a dedicated folder.")
+                Text("OpenAI receives recent messages and export settings. Draft includes the attachments you select. Project tools can also send requested source files, file details and frames.")
                     .font(.system(size: 12)).foregroundStyle(Ink.muted).fixedSize(horizontal: false, vertical: true)
             }
-            Text("Keys stay separate from projects. Anyone with the project file can read its chat and drafts.")
-                .foregroundStyle(Ink.muted).fixedSize(horizontal: false, vertical: true)
             if !warning.isEmpty { Text(warning).foregroundStyle(Ink.warning) }
             HStack {
                 Button("Clear session") { studio.apiKey = ""; key = ""; remember = false }.disabled(studio.replying)

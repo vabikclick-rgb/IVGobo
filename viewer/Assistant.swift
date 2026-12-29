@@ -301,7 +301,7 @@ struct Prompt {
             Use ivgobo_environment for the live API and media methods. Use ivgobo_execute or ivgobo_run for batches, stable run IDs and named outputs.
             An unconfirmed action records an intent only. Check its ID with ivgobo_status or ivgobo_run status. Never automatically repeat or resume an interrupted export.
             Check job or run status before reporting completion. Status calls wait locally up to 60 seconds. Keep track of IDs and output filenames.
-            Inspect rendered PNGs or crops with ivgobo_status or ivgobo_run image. Use ivgobo_frame to verify encoded movies. Prefer compact results and paged reads. Describe relevant findings before the next call because images are sent once. Each follow-up is billed. \(limit-round) follow-up requests remain.
+            Inspect rendered PNGs or crops with ivgobo_status or ivgobo_run image. Use ivgobo_frame to verify encoded movies. Prefer compact results and paged reads. Describe relevant findings before the next call because images are sent once. \(limit-round) follow-up requests remain.
             """
         } else {
             mode = allowFrames && round < Self.maxRounds

@@ -47,7 +47,7 @@ We rendered the same 60-second animation twice on a MacBook Air. Each frame used
 ## Make your first shot
 
 1. Open IVGobo and click **Copy MCP Instructions**.
-2. Paste the instructions into a trusted MCP agent's chat. Give it a dedicated working folder and describe what you want.
+2. Paste the instructions into your MCP agent's chat. Give it a dedicated working folder and describe what you want.
 3. Watch the render in IVGobo. Ask for revisions in the same conversation. Your agent can create, save and reopen the project for you.
 
 > Create a six-second title for “Night Shift”. Let passing light reveal the letters like a train moving past a window. Show me a frame halfway through, then export a transparent ProRes 4444 overlay.
@@ -79,7 +79,7 @@ The [package registry](GUIDE.md#package-registry) pins each JavaScript and WebAs
 - **PNG** for a still or a transparent frame.
 - **WebP** for looping animations with transparency, website banners and single images.
 - **H.264 MP4** for review and sharing.
-- **HEVC Main 10 MP4** for 10-bit SDR delivery. Use the [native video underlay](python/README.md#precision-and-sound) to keep compatible 10-bit footage out of the 8-bit canvas path. Encoding is lossy.
+- **HEVC Main 10 MP4** for 10-bit SDR delivery. Use the [native video underlay](python/README.md#precision-and-sound) to keep compatible 10-bit footage out of the 8-bit canvas path.
 - **ProRes 4444 MOV** for transparent graphics over footage in an editor.
 - **DXV3 MOV** for playback in Resolume.
 
@@ -121,7 +121,7 @@ The development build runs offline and uses a local signature. See the [build no
 
 ## Contribute
 
-[Report a reproducible issue](https://github.com/vabikclick-rgb/IVGobo/issues/new/choose) or [propose a change](CONTRIBUTING.md). The maintainer reviews contributions before merging. Keep project files and credentials private. Use the [security reporting instructions](SECURITY.md) for sensitive issues.
+[Report a reproducible issue](https://github.com/vabikclick-rgb/IVGobo/issues/new/choose) or [propose a change](CONTRIBUTING.md). The maintainer reviews contributions before merging. Use the [security reporting instructions](SECURITY.md) for sensitive issues.
 
 ## License
 

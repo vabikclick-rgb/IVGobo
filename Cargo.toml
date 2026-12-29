@@ -1,6 +1,6 @@
 [package]
 name = "ivgobo"
-version = "0.36.5-dev"
+version = "0.36.6-dev"
 edition = "2024"
 publish = false
 license-file = "LICENSE"
