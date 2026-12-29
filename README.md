@@ -16,6 +16,12 @@ Ask your AI agent to animate a title, build a 3D product shot or create graphics
 
 Open the disk image and drag IVGobo to Applications. Launch it, click **Copy MCP Instructions** and paste them into your agent’s chat.
 
+## Works with your favorite AI agents
+
+IVGobo has been tested with **OpenAI Codex, Claude Code, Google Antigravity, Grok Build, DeepSeek Harness, Qwen Code, Kimi Code, TRAE, ZCode, Cursor and OpenCode**. All connect through IVGobo’s built-in MCP server. Other MCP clients supporting local stdio connections can also work with IVGobo.
+
+Your agent has complete creative freedom to write original code, combine graphics libraries, build complex 2D and 3D scenes, create custom effects and render finished videos directly on your Mac. Simply describe what you want to create.
+
 ## A small app with 20 packages built in
 
 We selected and tested 20 packages for 3D graphics, animation, physics, particles and typography. The installed app takes up **33.8 MB**, including all 20 packages.
