@@ -1,0 +1,561 @@
+{
+  "format": 1,
+  "packages": [
+    {
+      "name": "animejs",
+      "version": "5.1.0",
+      "entry": "animejs-5.1.0/dist/bundles/anime.esm.js",
+      "files": [
+        "animejs-5.1.0/dist/bundles/anime.esm.js"
+      ],
+      "notices": [
+        "animejs-5.1.0/LICENSE.md"
+      ],
+      "integrity": "sha512-T/4rpAwK5rkdZ5qtmMThPm5nW1pkFvPRWN2iU3Inqp4LfJSwGdLCx+keG13hAxbiar9I6EdcIBe7lP5DdzrOsg==",
+      "sha256": {
+        "animejs-5.1.0/dist/bundles/anime.esm.js": "11d7258cd1d97672706bf7a34cc4f0ed7cecaff4f21eb7709fc36524db974ed5",
+        "animejs-5.1.0/LICENSE.md": "3f3e835a9952cfc2a6ca836fb95b3257c981f24fa3ef51249055acb09931897b"
+      }
+    },
+    {
+      "name": "three",
+      "version": "0.188.0",
+      "entry": "three-0.188.0/build/three.module.js",
+      "files": [
+        "three-0.188.0/build/three.core.js",
+        "three-0.188.0/build/three.module.js",
+        "three-0.188.0/examples/jsm/loaders/GLTFLoader.js",
+        "three-0.188.0/examples/jsm/utils/BufferGeometryUtils.js",
+        "three-0.188.0/examples/jsm/controls/OrbitControls.js",
+        "three-0.188.0/examples/jsm/utils/SkeletonUtils.js",
+        "three-0.188.0/build/three.nodes.js",
+        "three-0.188.0/build/three.webgpu.js",
+        "three-0.188.0/build/three.tsl.js",
+        "three-0.188.0/examples/jsm/loaders/SVGLoader.js",
+        "three-0.188.0/examples/jsm/postprocessing/EffectComposer.js",
+        "three-0.188.0/examples/jsm/shaders/CopyShader.js",
+        "three-0.188.0/examples/jsm/postprocessing/ShaderPass.js",
+        "three-0.188.0/examples/jsm/postprocessing/Pass.js",
+        "three-0.188.0/examples/jsm/postprocessing/MaskPass.js",
+        "three-0.188.0/examples/jsm/postprocessing/RenderPass.js",
+        "three-0.188.0/examples/jsm/postprocessing/OutputPass.js",
+        "three-0.188.0/examples/jsm/shaders/OutputShader.js",
+        "three-0.188.0/examples/jsm/postprocessing/UnrealBloomPass.js",
+        "three-0.188.0/examples/jsm/shaders/LuminosityHighPassShader.js",
+        "three-0.188.0/examples/jsm/postprocessing/BokehPass.js",
+        "three-0.188.0/examples/jsm/shaders/BokehShader.js",
+        "three-0.188.0/examples/jsm/postprocessing/AfterimagePass.js",
+        "three-0.188.0/examples/jsm/shaders/AfterimageShader.js",
+        "three-0.188.0/examples/jsm/postprocessing/LUTPass.js",
+        "three-0.188.0/examples/jsm/tsl/display/BloomNode.js",
+        "three-0.188.0/examples/jsm/tsl/display/DepthOfFieldNode.js",
+        "three-0.188.0/examples/jsm/tsl/display/GaussianBlurNode.js",
+        "three-0.188.0/examples/jsm/tsl/display/MotionBlur.js",
+        "three-0.188.0/examples/jsm/tsl/display/AfterImageNode.js",
+        "three-0.188.0/examples/jsm/tsl/display/Lut3DNode.js",
+        "three-0.188.0/examples/jsm/loaders/LUTCubeLoader.js",
+        "three-0.188.0/examples/jsm/loaders/LUT3dlLoader.js",
+        "three-0.188.0/examples/jsm/loaders/FontLoader.js",
+        "three-0.188.0/examples/jsm/geometries/TextGeometry.js",
+        "three-0.188.0/examples/jsm/loaders/DRACOLoader.js",
+        "three-0.188.0/examples/jsm/loaders/KTX2Loader.js",
+        "three-0.188.0/examples/jsm/libs/meshopt_decoder.module.js",
+        "three-0.188.0/examples/jsm/libs/draco/gltf/draco_wasm_wrapper.js",
+        "three-0.188.0/examples/jsm/libs/draco/gltf/draco_decoder.wasm",
+        "three-0.188.0/examples/jsm/libs/basis/basis_transcoder.js",
+        "three-0.188.0/examples/jsm/libs/basis/basis_transcoder.wasm",
+        "three-0.188.0/examples/jsm/libs/ktx-parse.module.js",
+        "three-0.188.0/examples/jsm/libs/zstddec.module.js",
+        "three-0.188.0/examples/jsm/utils/WorkerPool.js",
+        "three-0.188.0/examples/jsm/math/ColorSpaces.js",
+        "ivgobo/GLTFLoader.js",
+        "three-0.188.0/examples/jsm/libs/draco/draco_wasm_wrapper.js",
+        "three-0.188.0/examples/jsm/libs/draco/draco_decoder.wasm"
+      ],
+      "notices": [
+        "three-0.188.0/LICENSE"
+      ],
+      "integrity": "sha512-GaivmqgAanchd5Jcw3qV2BY6HwWjkJsYDIuG7MHFNAiVFqrJJjgUtZR+wfCNNIfoWb7pFGcI5nywzfeyvCamYg==",
+      "sha256": {
+        "three-0.188.0/build/three.core.js": "d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7",
+        "three-0.188.0/build/three.module.js": "39285d39d35cc2200d6f702a4ecdd72289ee905fdc47efee823b3b254221e25d",
+        "three-0.188.0/LICENSE": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc",
+        "three-0.188.0/examples/jsm/loaders/GLTFLoader.js": "717f702725ebd3b22b5af22f89695b6389b4e0d9c8b5c30ac2a1031f1ed4a671",
+        "three-0.188.0/examples/jsm/utils/BufferGeometryUtils.js": "fd5a27dce7880979e264b79395d35f123a86835a9ef5b90dc5b4db697abc40c6",
+        "three-0.188.0/examples/jsm/controls/OrbitControls.js": "8801a6fbfe0775849c8f2abb0708c102517168520a777ee91c7770d8fa03de01",
+        "three-0.188.0/examples/jsm/utils/SkeletonUtils.js": "b1632a703206c3d830de9fcbe515696770d04b71a15ee6b50afa6d2c3298c86f",
+        "three-0.188.0/build/three.nodes.js": "b263a84f0545951c07f7d22929f6e1ddedaecefd9b683ba45353441bb8fdde18",
+        "three-0.188.0/build/three.webgpu.js": "cf1021e078851e348be9d23a128a6bdf39a1691fa21f37ebd0a0fb762d89bbaa",
+        "three-0.188.0/build/three.tsl.js": "7239bf3ed3aa6d7ca720cb7fb7d518457f53633057e578b4b001114b5e4259f9",
+        "three-0.188.0/examples/jsm/loaders/SVGLoader.js": "1030e134b340141caec4778c6748ad658e3c3b1bfccdf22aaf14199fa0acc832",
+        "three-0.188.0/examples/jsm/postprocessing/EffectComposer.js": "43db079b14ad04853895b5cde151b53b0b5ffa3e259c337aa66b8857b4eba53a",
+        "three-0.188.0/examples/jsm/shaders/CopyShader.js": "a33057d5ac91c43304c186ac0e8816e62bb2ed471d3a00ff3018dfd5c0389718",
+        "three-0.188.0/examples/jsm/postprocessing/ShaderPass.js": "e2500a5913b26bbf5148ceaae644c6edcff06a18b01494ee37bf856353d2ab9d",
+        "three-0.188.0/examples/jsm/postprocessing/Pass.js": "444b409c235ead986893c472e720da1b779a56985c7d10b279c7944b52bd61c5",
+        "three-0.188.0/examples/jsm/postprocessing/MaskPass.js": "7cd08eee9d5d6f5578beaddbdcbe9c384f6873810af27f22ab7db3ceeb127aa3",
+        "three-0.188.0/examples/jsm/postprocessing/RenderPass.js": "817f6c3cdcd0fd41515d112359ea0532568eefb5aabd3b33903957ebca1b8a6a",
+        "three-0.188.0/examples/jsm/postprocessing/OutputPass.js": "02e4a261af34de71338185e9e87f0cbe5cba9115608d984363e1269dec1d2272",
+        "three-0.188.0/examples/jsm/shaders/OutputShader.js": "353479f77a8d7e2629d49ccac9fc2f5dbfdda5442e0adf867b00377a2fcb0cb2",
+        "three-0.188.0/examples/jsm/postprocessing/UnrealBloomPass.js": "4fabc6540bcda90c47d2b0b8d97f50c080fb945ffa15c31b0d0c594c283cf4f8",
+        "three-0.188.0/examples/jsm/shaders/LuminosityHighPassShader.js": "cd25408a38ff5bd3b46a99ec7c24b8089e448d66b6aa0e161413cf668259f65d",
+        "three-0.188.0/examples/jsm/postprocessing/BokehPass.js": "3e1b0b0077a190fcea7f728c3929d1b33fb182bbac15549635e113193d868f45",
+        "three-0.188.0/examples/jsm/shaders/BokehShader.js": "bd8525158e3574a803f2e2ce5d5e263349a80ee41bf789e71446b9caa256aa9a",
+        "three-0.188.0/examples/jsm/postprocessing/AfterimagePass.js": "8cc0c8724a674a649d438c932e0b5f287e7d02f9fc35f627b669180bf4d2cc01",
+        "three-0.188.0/examples/jsm/shaders/AfterimageShader.js": "fb842ae657379a6ee3b431bd864b4e4956d36df14daf502bf6ffecdbf14de8bb",
+        "three-0.188.0/examples/jsm/postprocessing/LUTPass.js": "35a5ed853054bb7130eaca86c30c0367e95ab0daab17f40c8050af0ab3ef8893",
+        "three-0.188.0/examples/jsm/tsl/display/BloomNode.js": "1314707fb5164345e52c417dd344ed4e360676a574a414d9f1eec876d69c00c8",
+        "three-0.188.0/examples/jsm/tsl/display/DepthOfFieldNode.js": "b2fb8f8854af683431f1c306833085c0f51250a935a61179314899c41c677bff",
+        "three-0.188.0/examples/jsm/tsl/display/GaussianBlurNode.js": "8362b000bbf12b7e0b43714afbc68bb4792b1ba2399761270088ea8f62e0fa9a",
+        "three-0.188.0/examples/jsm/tsl/display/MotionBlur.js": "91c161975c015031917fda88a0058ad1f26a60121a0233524ade712daeef3070",
+        "three-0.188.0/examples/jsm/tsl/display/AfterImageNode.js": "b8fb6433691541f46068670bea7c1b7767452367658eb3ee68b3a2ba93069d93",
+        "three-0.188.0/examples/jsm/tsl/display/Lut3DNode.js": "f15d1a61a33a9bf8d173f95b3c8c1a1acc99f242699e657d5bcb3c82e3a107c5",
+        "three-0.188.0/examples/jsm/loaders/LUTCubeLoader.js": "f09efc33aa83e13ebd8d727f5a8abcc170dd1e8035cfe888974a1af263b095dd",
+        "three-0.188.0/examples/jsm/loaders/LUT3dlLoader.js": "9ca01bf8246e1de9f24f34c7faacac07101140603e56a141a49b25c9e654e73c",
+        "three-0.188.0/examples/jsm/loaders/FontLoader.js": "cf9ecc7c4615763cf6ca473736b2055291b663103c7790e745f917dd2bdcb1bc",
+        "three-0.188.0/examples/jsm/geometries/TextGeometry.js": "bc3254d4ce230d4a9d69b24c5baffb60a6ba78cd99d73d1258bf9dd06910357f",
+        "three-0.188.0/examples/jsm/loaders/DRACOLoader.js": "344684542690b7381d86970bbc428a87c89293730f9e9ec8be592b9e5b3263a9",
+        "three-0.188.0/examples/jsm/loaders/KTX2Loader.js": "984261d9911b456fdeb299c2a1a0e0afc056638b9bd0aefe97a43c0cc08f65e7",
+        "three-0.188.0/examples/jsm/libs/meshopt_decoder.module.js": "09052bd8176290a56cc8fadae456c8a42b62d4d686f3d470aa78b368cf986e47",
+        "three-0.188.0/examples/jsm/libs/draco/gltf/draco_wasm_wrapper.js": "8bb2952d2ba7d67e1414f8df819410cb0434a666be53f671fff75f68843d76f6",
+        "three-0.188.0/examples/jsm/libs/draco/gltf/draco_decoder.wasm": "a680d927bed9cb864ddbd63521868891af2bfbe755092761b4837487618df8ac",
+        "three-0.188.0/examples/jsm/libs/basis/basis_transcoder.js": "8478b5b6d6b74e7d3082b89f6417321d8d1dc0307f2b30d4484bb11b441696a1",
+        "three-0.188.0/examples/jsm/libs/basis/basis_transcoder.wasm": "6cf17dc889352c42e9acf8897107978d127005fe3386c36a0e3845e27967630a",
+        "three-0.188.0/examples/jsm/libs/ktx-parse.module.js": "f40c491f6c44dde511268121f778a0050e73b1a15fd844c1ae2c78c73213eafc",
+        "three-0.188.0/examples/jsm/libs/zstddec.module.js": "43e472ea4faae0f3c28b28ed3fb0da9771e526f9d9be70d2c93d906c16718d16",
+        "three-0.188.0/examples/jsm/utils/WorkerPool.js": "5ac7095fd566bc9ae48376055fd66edf27cb9ebbf9e1269dc206bfd4933ae9eb",
+        "three-0.188.0/examples/jsm/math/ColorSpaces.js": "cc35c01c793cd17ccded7bc8142abffd3ce0d60dd6de8d5d216983bd05aee262",
+        "ivgobo/GLTFLoader.js": "000d56554841df364310cd178c628e447a966645f27b135568f377735379fe6c",
+        "three-0.188.0/examples/jsm/libs/draco/draco_wasm_wrapper.js": "e8049906ef3f8f75d3456c22a3f31bfdfe5b5b5bd09ccdec613b9e9a49d554d8",
+        "three-0.188.0/examples/jsm/libs/draco/draco_decoder.wasm": "c55a594e8ffd18426d36b27fea9618af3df5e173640a3e56d46f09d76f0574f2"
+      },
+      "aliases": {
+        "three/addons/loaders/GLTFLoader.js": "ivgobo/GLTFLoader.js",
+        "three/addons/utils/BufferGeometryUtils.js": "three-0.188.0/examples/jsm/utils/BufferGeometryUtils.js",
+        "three/addons/controls/OrbitControls.js": "three-0.188.0/examples/jsm/controls/OrbitControls.js",
+        "three/addons/utils/SkeletonUtils.js": "three-0.188.0/examples/jsm/utils/SkeletonUtils.js",
+        "three/webgpu": "three-0.188.0/build/three.webgpu.js",
+        "three/tsl": "three-0.188.0/build/three.tsl.js",
+        "three/addons/loaders/SVGLoader.js": "three-0.188.0/examples/jsm/loaders/SVGLoader.js",
+        "three/addons/postprocessing/EffectComposer.js": "three-0.188.0/examples/jsm/postprocessing/EffectComposer.js",
+        "three/addons/postprocessing/ShaderPass.js": "three-0.188.0/examples/jsm/postprocessing/ShaderPass.js",
+        "three/addons/postprocessing/Pass.js": "three-0.188.0/examples/jsm/postprocessing/Pass.js",
+        "three/addons/postprocessing/MaskPass.js": "three-0.188.0/examples/jsm/postprocessing/MaskPass.js",
+        "three/addons/postprocessing/RenderPass.js": "three-0.188.0/examples/jsm/postprocessing/RenderPass.js",
+        "three/addons/postprocessing/OutputPass.js": "three-0.188.0/examples/jsm/postprocessing/OutputPass.js",
+        "three/addons/postprocessing/UnrealBloomPass.js": "three-0.188.0/examples/jsm/postprocessing/UnrealBloomPass.js",
+        "three/addons/postprocessing/BokehPass.js": "three-0.188.0/examples/jsm/postprocessing/BokehPass.js",
+        "three/addons/postprocessing/AfterimagePass.js": "three-0.188.0/examples/jsm/postprocessing/AfterimagePass.js",
+        "three/addons/postprocessing/LUTPass.js": "three-0.188.0/examples/jsm/postprocessing/LUTPass.js",
+        "three/addons/tsl/display/BloomNode.js": "three-0.188.0/examples/jsm/tsl/display/BloomNode.js",
+        "three/addons/tsl/display/DepthOfFieldNode.js": "three-0.188.0/examples/jsm/tsl/display/DepthOfFieldNode.js",
+        "three/addons/tsl/display/GaussianBlurNode.js": "three-0.188.0/examples/jsm/tsl/display/GaussianBlurNode.js",
+        "three/addons/tsl/display/MotionBlur.js": "three-0.188.0/examples/jsm/tsl/display/MotionBlur.js",
+        "three/addons/tsl/display/AfterImageNode.js": "three-0.188.0/examples/jsm/tsl/display/AfterImageNode.js",
+        "three/addons/tsl/display/Lut3DNode.js": "three-0.188.0/examples/jsm/tsl/display/Lut3DNode.js",
+        "three/addons/loaders/LUTCubeLoader.js": "three-0.188.0/examples/jsm/loaders/LUTCubeLoader.js",
+        "three/addons/loaders/LUT3dlLoader.js": "three-0.188.0/examples/jsm/loaders/LUT3dlLoader.js",
+        "three/addons/loaders/FontLoader.js": "three-0.188.0/examples/jsm/loaders/FontLoader.js",
+        "three/addons/geometries/TextGeometry.js": "three-0.188.0/examples/jsm/geometries/TextGeometry.js",
+        "three/addons/loaders/DRACOLoader.js": "three-0.188.0/examples/jsm/loaders/DRACOLoader.js",
+        "three/addons/loaders/KTX2Loader.js": "three-0.188.0/examples/jsm/loaders/KTX2Loader.js",
+        "three/addons/libs/meshopt_decoder.module.js": "three-0.188.0/examples/jsm/libs/meshopt_decoder.module.js",
+        "three/addons/loaders/GLTFLoader.raw.js": "three-0.188.0/examples/jsm/loaders/GLTFLoader.js"
+      }
+    },
+    {
+      "name": "three.quarks",
+      "version": "0.18.0",
+      "entry": "three.quarks-0.18.0/dist/three.quarks.esm.js",
+      "files": [
+        "three.quarks-0.18.0/dist/three.quarks.esm.js"
+      ],
+      "notices": [
+        "three.quarks-0.18.0/LICENSE"
+      ],
+      "requires": {
+        "quarks.core": "0.18.0",
+        "three": "0.188.0"
+      },
+      "dependencies": {
+        "quarks.core": "*"
+      },
+      "peerDependencies": {
+        "three": ">=0.182.0"
+      },
+      "integrity": "sha512-Pp7TUHyIA6esrV/YVDma5dLn1lfGNd8rGW2usk9lRNZ7kRTT9aUlfVulwYhlHwHgwEWNL3ONQULK5XeMfTthHA==",
+      "sha256": {
+        "three.quarks-0.18.0/dist/three.quarks.esm.js": "f7c1171583c3f3609324572b09c4ab2f7b9969590abc4666cda5227f9701abf0",
+        "three.quarks-0.18.0/LICENSE": "a5475475eea369815620d571431d6293996ee2492c02c41f0c47596f6fbcd4dd"
+      }
+    },
+    {
+      "name": "quarks.core",
+      "version": "0.18.0",
+      "entry": "quarks.core-0.18.0/dist/quarks.core.esm.js",
+      "files": [
+        "quarks.core-0.18.0/dist/quarks.core.esm.js"
+      ],
+      "notices": [
+        "quarks.core-0.18.0/LICENSE"
+      ],
+      "integrity": "sha512-DxhGxsGLykIffHy74YZjcQOVRk09eB/1o+9DPiQveyAonpwIzpUu80EtwfZTjBVf9DvM0f8qLSXAjRqXKJ9IIQ==",
+      "sha256": {
+        "quarks.core-0.18.0/dist/quarks.core.esm.js": "463480251b5ad18ffe108cdc2542b72b2178c4ec7feab75bf12eb1330966ab74",
+        "quarks.core-0.18.0/LICENSE": "a5475475eea369815620d571431d6293996ee2492c02c41f0c47596f6fbcd4dd"
+      }
+    },
+    {
+      "name": "proton-engine",
+      "version": "7.1.5",
+      "entry": "proton-engine-7.1.5/build/proton.web.min.js",
+      "files": [
+        "proton-engine-7.1.5/build/proton.web.min.js"
+      ],
+      "notices": [
+        "proton-engine-7.1.5/LICENSE"
+      ],
+      "browserExports": [
+        "Proton"
+      ],
+      "integrity": "sha512-mslwlyYaFgh2K0XmVwl4XOV8O2vxr15xjiuJ9LP4eR5IyrjE5MDSLtcc1ADjEF0x7H08JNx6+jBOdRqpkLq3EA==",
+      "sha256": {
+        "proton-engine-7.1.5/build/proton.web.min.js": "07b9191bb6d56476a1d406c3b36841cb03e2aee52270a329597011031b31cc57",
+        "proton-engine-7.1.5/LICENSE": "8c84c176332fce44c4267bbd48fe9311bfb4a4d3dd9050df0216622d114ca49a"
+      }
+    },
+    {
+      "name": "tsparticles",
+      "version": "4.6.0",
+      "entry": "tsparticles-4.6.0/tsparticles.bundle.js",
+      "files": [
+        "tsparticles-4.6.0/tsparticles.bundle.js"
+      ],
+      "notices": [
+        "tsparticles-4.6.0/LICENSE"
+      ],
+      "browserExports": [
+        "tsParticles",
+        "loadFull"
+      ],
+      "dependencies": {
+        "@tsparticles/slim": "4.6.0",
+        "@tsparticles/engine": "4.6.0",
+        "@tsparticles/shape-text": "4.6.0",
+        "@tsparticles/updater-roll": "4.6.0",
+        "@tsparticles/updater-tilt": "4.6.0",
+        "@tsparticles/updater-wobble": "4.6.0",
+        "@tsparticles/plugin-emitters": "4.6.0",
+        "@tsparticles/updater-destroy": "4.6.0",
+        "@tsparticles/updater-twinkle": "4.6.0",
+        "@tsparticles/plugin-absorbers": "4.6.0",
+        "@tsparticles/interaction-external-drag": "4.6.0",
+        "@tsparticles/interaction-external-trail": "4.6.0",
+        "@tsparticles/plugin-emitters-shape-circle": "4.6.0",
+        "@tsparticles/plugin-emitters-shape-square": "4.6.0"
+      },
+      "integrity": "sha512-PUEPQ81LESIEj6aZ48kOnGRcyHCHshTakvT03zGL6sfE5cKaL42YfQvmpzjlG1Ljn1Ig1YYMa9jyXYFiNDnDZw==",
+      "sha256": {
+        "tsparticles-4.6.0/tsparticles.bundle.js": "4a1dd372d930943e8f416c2042edece6371f47636a7fc8f62a447d0adbfb1d2a",
+        "tsparticles-4.6.0/LICENSE": "c5c18dbc27f490f2ef90e0b574b8c40f534e495d2cb8a6f1c4bb1183a9c381a4"
+      }
+    },
+    {
+      "name": "pixi.js",
+      "version": "8.24.0",
+      "entry": "pixi.js-8.24.0/dist/pixi.mjs",
+      "files": [
+        "pixi.js-8.24.0/dist/pixi.mjs"
+      ],
+      "notices": [
+        "pixi.js-8.24.0/LICENSE"
+      ],
+      "dependencies": {
+        "colord": "^2.11.0",
+        "earcut": "^3.0.2",
+        "tiny-lru": "^11.4.7",
+        "gifuct-js": "^2.1.2",
+        "ismobilejs": "^1.1.1",
+        "@types/earcut": "^3.0.0",
+        "@webgpu/types": "^0.1.69",
+        "eventemitter3": "^5.0.1",
+        "@xmldom/xmldom": "^0.8.15",
+        "parse-svg-path": "^0.2.0"
+      },
+      "integrity": "sha512-7RiwAqZAtePa9t52rQkeP/thD6uvfo+mN3/ysJAdTvfYmYhB9Oe7DtDrQ0CZrM03j4dVUC5UbI2VBtGFY1potw==",
+      "sha256": {
+        "pixi.js-8.24.0/dist/pixi.mjs": "069fd67adc59f3bdfc14c6c7991ee33c3da53d12349d3f9388742771b4606208",
+        "pixi.js-8.24.0/LICENSE": "5ce7447bc57f7349ffc48338782fbcabe613696e00712b20d66bc58e780f9473"
+      }
+    },
+    {
+      "name": "matter-js",
+      "version": "0.20.0",
+      "entry": "matter-js-0.20.0/build/matter.min.js",
+      "files": [
+        "matter-js-0.20.0/build/matter.min.js"
+      ],
+      "notices": [
+        "matter-js-0.20.0/LICENSE"
+      ],
+      "browserExports": [
+        "Matter"
+      ],
+      "integrity": "sha512-iC9fYR7zVT3HppNnsFsp9XOoQdQN2tUyfaKg4CHLH8bN+j6GT4Gw7IH2rP0tflAebrHFw730RR3DkVSZRX8hwA==",
+      "sha256": {
+        "matter-js-0.20.0/build/matter.min.js": "72d30be0f579eb02ce1e0b6f9d359a4f392e6837e5a26ba8be5dbee7f88e24ae",
+        "matter-js-0.20.0/LICENSE": "ed182087be5b26734aa6d4789743de3a97417950e8c1e3ff2e3d19c6462720d3"
+      }
+    },
+    {
+      "name": "@dimforge/rapier3d-compat",
+      "version": "0.21.0",
+      "entry": "rapier3d-compat-0.21.0/dist/rapier.mjs",
+      "files": [
+        "rapier3d-compat-0.21.0/dist/rapier.mjs"
+      ],
+      "notices": [
+        "rapier3d-compat-0.21.0/LICENSE"
+      ],
+      "license": "Apache-2.0",
+      "integrity": "sha512-tCl1HPGwOhn5aCQbgqWbOH+Nx/5fnr3IPAnzQuR7zIhC/raqi2yxC6LhvZqjdI2El5hQgY5RDAwDrAjAi2FdPA==",
+      "sha256": {
+        "rapier3d-compat-0.21.0/dist/rapier.mjs": "02dc6a4e2fffc013bab08fbb44fa68f501d8303615e9afe4c7d89ad4eedda0d0",
+        "rapier3d-compat-0.21.0/LICENSE": "4c05555705e3efde601fb1252ae48f1d63992af8a8fb8947745b7fa834e8f519"
+      }
+    },
+    {
+      "name": "@svgdotjs/svg.js",
+      "version": "3.2.12",
+      "entry": "svg.js-3.2.12/dist/svg.esm.js",
+      "files": [
+        "svg.js-3.2.12/dist/svg.esm.js"
+      ],
+      "notices": [
+        "svg.js-3.2.12/LICENSE.txt"
+      ],
+      "integrity": "sha512-wrI8oUs6i/T5B0jc4KHEGTuxrDyTRXL00me2FjDLk9x/iLqZNQ5uT0/vipt2hhLjnuu9XQo8jTxsImFZQSsbQg==",
+      "sha256": {
+        "svg.js-3.2.12/dist/svg.esm.js": "c3c5e00ac82c0f16dfbfcdb1ebb85738bdf336c88de7ec6754f0a6aae27a3c9b",
+        "svg.js-3.2.12/LICENSE.txt": "455113977c98c54dad8598e092b99aad6be0ed8c5c4a0722154acf4b21df4730"
+      }
+    },
+    {
+      "name": "opentype.js",
+      "version": "2.0.2",
+      "entry": "opentype.js-2.0.2/dist/opentype.mjs",
+      "files": [
+        "opentype.js-2.0.2/dist/opentype.mjs"
+      ],
+      "notices": [
+        "opentype.js-2.0.2/LICENSE",
+        "opentype.js-2.0.2/tiny-inflate-1.0.3-LICENSE.txt"
+      ],
+      "noticeSources": {
+        "opentype.js-2.0.2/tiny-inflate-1.0.3-LICENSE.txt": {
+          "name": "tiny-inflate",
+          "version": "1.0.3",
+          "integrity": "sha512-pkY1fj1cKHb2seWDy0B16HeWyczlJA9/WW3u3c4z/NiWDsO3DOU5D7nhTLE9CF0yXv/QZFY7sEJmj24dK+Rrqw=="
+        }
+      },
+      "integrity": "sha512-LliKRkSHBh8+muxnIv+d+C09WDH8KOJWttdsbRDpekgfSet0KkhbVVFPci+W8D+ijV52VhPvTipL+6FuYL0F+w==",
+      "sha256": {
+        "opentype.js-2.0.2/dist/opentype.mjs": "f380992945f1fa3113dc062d97cd95aa7fd29478fe4034c25e3d9801fa3f6de0",
+        "opentype.js-2.0.2/LICENSE": "a5b87c9bc191e7f9c06b07bd7cbbed3ed846dfdb50e859484b2c245aa1ab2e61",
+        "opentype.js-2.0.2/tiny-inflate-1.0.3-LICENSE.txt": "c0df7f551401f8f80197ff31bf69b8cd23727d127423403282514d242a3ab132"
+      }
+    },
+    {
+      "name": "@dimforge/rapier2d-compat",
+      "version": "0.21.0",
+      "license": "Apache-2.0",
+      "entry": "rapier2d-compat-0.21.0/dist/rapier.mjs",
+      "files": [
+        "rapier2d-compat-0.21.0/dist/rapier.mjs"
+      ],
+      "notices": [
+        "rapier2d-compat-0.21.0/LICENSE"
+      ],
+      "integrity": "sha512-cMStLQZbY5D/ajAPjOwTwoYuAJAungTYB45MNFEa5B+LGaMiZfxLwjHsfpxH5B0sDa+gkmcQFJJKiHNKnlpMnA==",
+      "sha256": {
+        "rapier2d-compat-0.21.0/dist/rapier.mjs": "ee54305ce57d5e5131b9dd4672c42ce50fea2baf245ad6efe731703c5cc05c14",
+        "rapier2d-compat-0.21.0/LICENSE": "4c05555705e3efde601fb1252ae48f1d63992af8a8fb8947745b7fa834e8f519"
+      }
+    },
+    {
+      "name": "simplex-noise",
+      "version": "4.0.3",
+      "entry": "simplex-noise-4.0.3/dist/esm/simplex-noise.js",
+      "files": [
+        "simplex-noise-4.0.3/dist/esm/simplex-noise.js"
+      ],
+      "notices": [
+        "simplex-noise-4.0.3/LICENSE"
+      ],
+      "integrity": "sha512-qSE2I4AngLQG7BXqoZj51jokT4WUXe8mOBrvfOXpci8+6Yu44+/dD5zqDpOx3Ux792eamTd2lLcI8jqFntk/lg==",
+      "sha256": {
+        "simplex-noise-4.0.3/dist/esm/simplex-noise.js": "64e571e6d28da06fdd230110b8ce242285e76137e7258938f3b68a0fd6ff8146",
+        "simplex-noise-4.0.3/LICENSE": "01951c4f7d8e7ce92540c4f575a2aec39738b39d25a06a96059d82ed83fb594e"
+      }
+    },
+    {
+      "name": "pixi-filters",
+      "version": "6.1.5",
+      "entry": "pixi-filters-6.1.5/dist/pixi-filters.mjs",
+      "files": [
+        "pixi-filters-6.1.5/dist/pixi-filters.mjs"
+      ],
+      "notices": [
+        "pixi-filters-6.1.5/LICENSE"
+      ],
+      "integrity": "sha512-Ewb/J+kxAbaNN+0/ATJbglAJG+skGJfh7BIDP3ILIDdD6wWk1p0pGa25pVf1T8hGBOQSUNVAmwwJBwkj+cyLLA==",
+      "sha256": {
+        "pixi-filters-6.1.5/dist/pixi-filters.mjs": "6364773457c04d7abb0ab631b44892b6c612e42ea70824b0034cd5ac2e0b1f81",
+        "pixi-filters-6.1.5/LICENSE": "d554721b2cd409d9bc075d743bb34f960e05ba55de1818a62fa60caf21ca6188"
+      },
+      "requires": {
+        "pixi.js": "8.24.0"
+      },
+      "dependencies": {
+        "@types/gradient-parser": "^0.1.2"
+      },
+      "peerDependencies": {
+        "pixi.js": ">=8.0.0-0"
+      }
+    },
+    {
+      "name": "harfbuzzjs",
+      "version": "1.6.4",
+      "entry": "harfbuzzjs-1.6.4/dist/index.mjs",
+      "files": [
+        "harfbuzzjs-1.6.4/dist/index.mjs",
+        "harfbuzzjs-1.6.4/dist/harfbuzz.js",
+        "harfbuzzjs-1.6.4/dist/harfbuzz.wasm",
+        "ivgobo/HarfBuzz.js"
+      ],
+      "notices": [
+        "harfbuzzjs-1.6.4/LICENSE"
+      ],
+      "integrity": "sha512-T/PyfhVt1gGR2Tkf5KJUj1DQFkVBXHw552lS1iLEEDhV1Lukb3eq1pk2ov85kgbT2YUiZtJBTak9w+M7YgzUEQ==",
+      "sha256": {
+        "harfbuzzjs-1.6.4/dist/index.mjs": "3b27a5ef0865491c6e72a8da66ed6a53d028369bfe3ccb29a6ce048e7979bed9",
+        "harfbuzzjs-1.6.4/dist/harfbuzz.js": "28392846ce6accb53e34bdce197b8aa00721e84846ff4b2c0ccfad5137a0e699",
+        "harfbuzzjs-1.6.4/dist/harfbuzz.wasm": "6eeed8e1bc9ad7773038e48ff8f9e07e0ad228572c594b45e5357e9c2f7a0b2e",
+        "ivgobo/HarfBuzz.js": "dc08d1b6ef0f2dbeff6357398556b639632dcd0aeea167661078223e21dfa78b",
+        "harfbuzzjs-1.6.4/LICENSE": "5d09767b2cc476f08028b56d9384dc45061c5a3e90f9ad966e44addc8d26c8b1"
+      },
+      "aliases": {
+        "harfbuzzjs/ivgobo": "ivgobo/HarfBuzz.js"
+      }
+    },
+    {
+      "name": "troika-three-text",
+      "version": "0.54.0",
+      "entry": "ivgobo/Troika.js",
+      "files": [
+        "troika-three-text-0.54.0/dist/troika-three-text.esm.js",
+        "ivgobo/Troika.js"
+      ],
+      "notices": [
+        "troika-three-text-0.54.0/LICENSE"
+      ],
+      "integrity": "sha512-QaVQcG3VOflkjIznBmRWEMmksac/6dW3BxWtypS0fkjB0TmeZuI8BJfz4927/5bEjZIvIhESeMRLtt6X4CXMMw==",
+      "sha256": {
+        "troika-three-text-0.54.0/dist/troika-three-text.esm.js": "63991246fc166febc6dd7338233b1b009390d7b5efedff4049cf7333cf2a42aa",
+        "ivgobo/Troika.js": "d923b40f24413905fc9a6f7f5c50cf06a9534288b4d8e60f03fdea3c5659de11",
+        "troika-three-text-0.54.0/LICENSE": "c514829145810d3bf5730a78b5054250bd1b711b2823f2fc58c2ba89930bce5c"
+      },
+      "dependencies": {
+        "bidi-js": "^1.0.2",
+        "troika-three-utils": "^0.54.0",
+        "troika-worker-utils": "^0.54.0",
+        "webgl-sdf-generator": "1.1.1"
+      },
+      "peerDependencies": {
+        "three": ">=0.125.0"
+      },
+      "requires": {
+        "bidi-js": "1.0.3",
+        "troika-three-utils": "0.54.0",
+        "troika-worker-utils": "0.54.0",
+        "webgl-sdf-generator": "1.1.1",
+        "three": "0.188.0"
+      },
+      "aliases": {
+        "troika-three-text/core": "troika-three-text-0.54.0/dist/troika-three-text.esm.js"
+      }
+    },
+    {
+      "name": "troika-three-utils",
+      "version": "0.54.0",
+      "entry": "troika-three-utils-0.54.0/dist/troika-three-utils.esm.js",
+      "files": [
+        "troika-three-utils-0.54.0/dist/troika-three-utils.esm.js"
+      ],
+      "notices": [
+        "troika-three-utils-0.54.0/LICENSE"
+      ],
+      "integrity": "sha512-J+QMbn6axRJbTW7UjLD5Xs7YAjsjeda2FKB/dwURSokKT593mu5FjsBGtfAtVDPy4+A9K62RDfkx9QncY2wdGg==",
+      "sha256": {
+        "troika-three-utils-0.54.0/dist/troika-three-utils.esm.js": "6f31d911e83f007ec11f38753334a198285fb76de2af87d7aa4054e11b263865",
+        "troika-three-utils-0.54.0/LICENSE": "c514829145810d3bf5730a78b5054250bd1b711b2823f2fc58c2ba89930bce5c"
+      },
+      "peerDependencies": {
+        "three": ">=0.125.0"
+      },
+      "requires": {
+        "three": "0.188.0"
+      }
+    },
+    {
+      "name": "troika-worker-utils",
+      "version": "0.54.0",
+      "entry": "troika-worker-utils-0.54.0/dist/troika-worker-utils.esm.js",
+      "files": [
+        "troika-worker-utils-0.54.0/dist/troika-worker-utils.esm.js"
+      ],
+      "notices": [
+        "troika-worker-utils-0.54.0/LICENSE"
+      ],
+      "integrity": "sha512-J80blFJpQmM2dH9saOYBzVSnygf7k/R2+wKq496RA7unD6pH8Hnm/3dHuxvalOEoyqXsPvQAqrohNlEdvGn7Ew==",
+      "sha256": {
+        "troika-worker-utils-0.54.0/dist/troika-worker-utils.esm.js": "a883bd8a7ec47ba06ed9ac7f6842508e6228f25cc678cdbff95a8a69da08fa78",
+        "troika-worker-utils-0.54.0/LICENSE": "c514829145810d3bf5730a78b5054250bd1b711b2823f2fc58c2ba89930bce5c"
+      }
+    },
+    {
+      "name": "webgl-sdf-generator",
+      "version": "1.1.1",
+      "entry": "webgl-sdf-generator-1.1.1/dist/webgl-sdf-generator.mjs",
+      "files": [
+        "webgl-sdf-generator-1.1.1/dist/webgl-sdf-generator.mjs"
+      ],
+      "notices": [
+        "webgl-sdf-generator-1.1.1/LICENSE.txt"
+      ],
+      "integrity": "sha512-9Z0JcMTFxeE+b2x1LJTdnaT8rT8aEp7MVxkNwoycNmJWwPdzoXzMh0BjJSh/AEFP+KPYZUli814h8bJZFIZ2jA==",
+      "sha256": {
+        "webgl-sdf-generator-1.1.1/dist/webgl-sdf-generator.mjs": "ce55e2aa500e1beab80736ea6594d76bb2ab218428fc31039142bf379a1d81f8",
+        "webgl-sdf-generator-1.1.1/LICENSE.txt": "49d4d143fed599deb502a0fe6e02f49832f87e9a3a4cd0502e469596d50faa6d"
+      }
+    },
+    {
+      "name": "bidi-js",
+      "version": "1.0.3",
+      "entry": "bidi-js-1.0.3/dist/bidi.mjs",
+      "files": [
+        "bidi-js-1.0.3/dist/bidi.mjs"
+      ],
+      "notices": [
+        "bidi-js-1.0.3/LICENSE.txt"
+      ],
+      "integrity": "sha512-RKshQI1R3YQ+n9YJz2QQ147P66ELpa1FQEg20Dk8oW9t2KgLbpDLLp9aGZ7y8WHSshDknG0bknqGw5/tyCs5tw==",
+      "sha256": {
+        "bidi-js-1.0.3/dist/bidi.mjs": "faa1dadce0131fc131d3c6e905af3de38ef5f0000ce0991a490318cdf0dec65d",
+        "bidi-js-1.0.3/LICENSE.txt": "49d4d143fed599deb502a0fe6e02f49832f87e9a3a4cd0502e469596d50faa6d"
+      },
+      "dependencies": {
+        "require-from-string": "^2.0.2"
+      }
+    }
+  ]
+}

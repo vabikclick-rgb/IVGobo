@@ -1,0 +1,92 @@
+IVGobo Community License 1.0
+
+1. Scope
+
+This is a source-available license. "Software" means the original IVGobo
+code, build scripts, adapters and documentation distributed under this
+license. A "Modified Version" is a work based on the Software that contains
+or adapts its protected material. "You" includes individuals and organizations
+of any size. Each copyright holder grants the rights below only for material
+that holder is authorized to license. You retain rights in your own work.
+
+Third-party components and materials remain subject to their own terms.
+See THIRD-PARTY.md and the accompanying notices. Nothing here restricts
+rights granted separately by their owners or rights you have under law.
+
+2. Free use and creative output
+
+Subject to these terms, you have a worldwide, non-exclusive, royalty-free
+license to download, copy, study, build, run and modify the Software for
+personal, educational, research, internal business and commercial production
+use. You may keep internal modifications private. There are no revenue,
+seat, render-volume or production limits under this license.
+
+You may use agents, automate and batch jobs, develop independent extensions
+and connect independent applications, including paid applications, through
+MCP, the Python API or other interfaces. Calling a separately installed
+copy does not itself make a client a Modified Version. Bundling IVGobo
+implementation code or selling hosted access is governed by section 4.
+
+You may charge for creative work and freely use, deliver, publish, license
+and sell your own videos, images, animations, scenes and other output.
+IVGobo claims no ownership of that output merely because you used the
+Software. No credit, watermark, royalty or delivery of project files or
+source code is required for that use. Rights in input materials, fonts,
+music, models and other third-party content are separate. If you distribute
+Software code as part of a deliverable, these terms still apply to that code.
+
+3. Free redistribution
+
+You may share the Software and Modified Versions in source or executable
+form, including public forks, provided that you meet all of these conditions:
+
+- Provide them free of charge, without requiring a purchase, subscription
+  or other payment for access.
+- Keep copyright, authorship and license notices and include this license.
+  Preserve applicable third-party notices and comply with their terms.
+- Provide recipients the complete corresponding source for the version
+  distributed, including changes, build scripts and build instructions,
+  with the distribution or through a clearly identified free download.
+  Make the Software and your modifications to it available under this
+  same license. No private signing keys or credentials are required.
+- Clearly mark Modified Versions as unofficial, identify the changes and
+  their authors, and follow section 5.
+
+No submission of your changes to the official project is required.
+
+4. Uses requiring separate permission
+
+Obtain separate written permission from the relevant rights holders before
+doing any of the following, directly or through another party:
+
+- Selling, renting, licensing for a fee or otherwise charging for copies
+  of the Software or a Modified Version.
+- Incorporating or bundling the Software, a Modified Version or protected
+  portions of the implementation in a paid product or paid distribution.
+- Selling access to the Software or a Modified Version, including by
+  subscription, hosted rendering service, paid API or cloud platform
+  that offers its functionality to customers.
+
+A studio may use IVGobo internally to deliver paid creative work to clients.
+The distinction is whether customers are paying for creative deliverables
+or for access to the Software's functionality. Rights holders may offer
+separate agreements for rights they control.
+
+5. Name and identity
+
+This license does not grant trademark or branding rights. You may truthfully
+identify IVGobo as the original project and retain required notices.
+You may redistribute unchanged official copies with their original branding.
+Do not present a fork, third-party build or service as official, endorsed
+or supported by the IVGobo project. Use a distinct product identity for
+Modified Versions. Use of official branding as your own requires separate
+written permission. Do not misrepresent the origin of any version.
+
+6. Warranty and liability
+
+To the extent permitted by applicable law, the Software is provided "as is",
+without warranties of any kind, including merchantability, fitness for a
+particular purpose and non-infringement. To the extent permitted by law,
+the copyright holders and contributors are not liable for damages arising
+from use of or inability to use the Software, including lost work, data
+or profits. Nothing here excludes liability that cannot legally be excluded.

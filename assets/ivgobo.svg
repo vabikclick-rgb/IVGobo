@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-labelledby="title desc">
+  <title id="title">IVGobo</title>
+  <desc id="desc">Motion graphics for AI agents on Mac. The IVGobo iris beside a flowing spectrum of cyan, blue and violet lines.</desc>
+  <defs>
+    <linearGradient id="base" x2="1" y2="0.3">
+      <stop stop-color="#0a1723"/><stop offset=".55" stop-color="#0b1022"/><stop offset="1" stop-color="#191438"/>
+    </linearGradient>
+    <linearGradient id="light" x1="0" y1="1" x2="1" y2="0">
+      <stop stop-color="#9980ff"/><stop offset=".45" stop-color="#53baff"/><stop offset="1" stop-color="#9affd3"/>
+    </linearGradient>
+    <linearGradient id="line" gradientUnits="userSpaceOnUse" x1="456" y1="190" x2="1210" y2="112">
+      <stop stop-color="#6899ff" stop-opacity="0"/><stop offset=".22" stop-color="#55baff"/><stop offset=".48" stop-color="#70ffda"/><stop offset=".78" stop-color="#758cff"/><stop offset="1" stop-color="#d497ff"/>
+    </linearGradient>
+    <radialGradient id="halo"><stop stop-color="#036998" stop-opacity=".42"/><stop offset="1" stop-color="#192946" stop-opacity="0"/></radialGradient>
+    <clipPath id="box"><rect width="1200" height="340" rx="22"/></clipPath>
+    <ellipse id="leaf" cx="114" cy="0" rx="160" ry="285"/>
+  </defs>
+  <g clip-path="url(#box)">
+    <rect width="1200" height="340" fill="url(#base)"/>
+    <ellipse cx="820" cy="200" rx="460" ry="280" fill="url(#halo)"/>
+    <g transform="translate(75 0) scale(.94 1)" fill="none" stroke="url(#line)" stroke-width="1.7">
+      <path d="M450 145 C610 128 620 325 800 206 S1030 -75 1240 260"/>
+      <path d="M450 148 C611 132 622 317 800 202 S1027 -62 1240 254"/>
+      <path d="M450 152 C612 136 624 309 800 199 S1025 -50 1240 249"/>
+      <path d="M450 156 C614 141 626 301 800 196 S1023 -38 1240 244"/>
+      <path d="M450 160 C615 145 628 293 800 193 S1021 -26 1240 239"/>
+      <path d="M450 164 C616 150 630 285 800 190 S1018 -14 1240 233"/>
+      <path d="M450 167 C618 154 632 277 800 187 S1016 -2 1240 228"/>
+      <path d="M450 171 C619 159 634 269 800 184 S1014 9 1240 223"/>
+      <path d="M450 175 C621 163 637 262 800 181 S1012 21 1240 218"/>
+      <path d="M450 179 C622 168 639 254 800 178 S1009 33 1240 212"/>
+      <path d="M450 183 C623 172 641 246 800 175 S1007 45 1240 207"/>
+      <path d="M450 187 C625 177 643 238 800 172 S1005 57 1240 202"/>
+      <path d="M450 190 C626 181 645 230 800 169 S1003 69 1240 197"/>
+      <path d="M450 194 C627 186 647 222 800 166 S1000 81 1240 191"/>
+      <path d="M450 198 C629 190 649 214 800 163 S998 93 1240 186"/>
+      <path d="M450 202 C630 195 651 206 800 160 S996 105 1240 181"/>
+      <path d="M450 206 C632 199 654 199 800 157 S994 117 1240 176"/>
+      <path d="M450 210 C633 203 656 191 800 154 S992 129 1240 171"/>
+      <path d="M450 213 C634 208 658 183 800 151 S989 141 1240 165"/>
+      <path d="M450 217 C636 212 660 175 800 148 S987 153 1240 160"/>
+      <path d="M450 221 C637 217 662 167 800 145 S985 165 1240 155"/>
+      <path d="M450 225 C639 221 664 159 800 142 S983 177 1240 150"/>
+      <path d="M450 229 C640 226 666 151 800 139 S980 189 1240 144"/>
+      <path d="M450 233 C641 230 668 143 800 136 S978 201 1240 139"/>
+      <path d="M450 236 C643 235 671 136 800 133 S976 213 1240 134"/>
+      <path d="M450 240 C644 239 673 128 800 130 S974 225 1240 129"/>
+      <path d="M450 244 C645 244 675 120 800 127 S971 237 1240 123"/>
+      <path d="M450 248 C647 248 677 112 800 124 S969 249 1240 118"/>
+      <path d="M450 252 C648 253 679 104 800 121 S967 261 1240 113"/>
+      <path d="M450 256 C650 257 681 96 800 118 S965 273 1240 108"/>
+      <path d="M450 259 C651 262 683 88 800 115 S962 285 1240 102"/>
+      <path d="M450 263 C652 266 685 80 800 112 S960 297 1240 97"/>
+      <path d="M450 267 C654 270 688 73 800 109 S958 309 1240 92"/>
+      <path d="M450 271 C655 275 690 65 800 106 S956 321 1240 87"/>
+      <path d="M450 275 C657 279 692 57 800 103 S954 333 1240 82"/>
+      <path d="M450 279 C658 284 694 49 800 100 S951 345 1240 76"/>
+      <path d="M450 282 C659 288 696 41 800 97 S949 357 1240 71"/>
+      <path d="M450 286 C661 293 698 33 800 94 S947 369 1240 66"/>
+      <path d="M450 290 C662 297 700 25 800 91 S945 381 1240 61"/>
+      <path d="M450 294 C663 302 702 17 800 88 S942 393 1240 55"/>
+      <path d="M450 298 C665 306 705 10 800 85 S940 405 1240 50"/>
+      <path d="M450 302 C666 311 707 2 800 82 S938 417 1240 45"/>
+      <path d="M450 305 C668 315 709 -5 800 79 S936 429 1240 40"/>
+      <path d="M450 309 C669 320 711 -13 800 76 S933 441 1240 34"/>
+      <path d="M450 313 C670 324 713 -21 800 73 S931 453 1240 29"/>
+      <path d="M450 317 C672 329 715 -29 800 70 S929 465 1240 24"/>
+      <path d="M450 321 C673 333 717 -37 800 67 S927 477 1240 19"/>
+      <path d="M450 325 C675 338 720 -45 800 64 S925 490 1240 14"/>
+    </g>
+    <g transform="translate(114 124) scale(.19 -.19) rotate(-25)" fill="none" stroke="url(#light)" stroke-width="36">
+      <use xlink:href="#leaf"/><use xlink:href="#leaf" transform="rotate(60)"/>
+      <use xlink:href="#leaf" transform="rotate(120)"/><use xlink:href="#leaf" transform="rotate(180)"/>
+      <use xlink:href="#leaf" transform="rotate(240)"/><use xlink:href="#leaf" transform="rotate(300)"/>
+    </g>
+    <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+      <text x="193" y="157" fill="#f5faff" font-size="92" font-weight="700" letter-spacing="-4">IVGobo</text>
+      <text x="60" y="229" fill="#eeefff" font-size="34" font-weight="500">Motion graphics for AI agents</text>
+      <text x="62" y="278" fill="#8cdbeb" font-size="19" font-weight="600" letter-spacing="3">macOS   ·   MCP   ·   PYTHON</text>
+    </g>
+  </g>
+</svg>

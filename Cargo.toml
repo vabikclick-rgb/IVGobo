@@ -1,0 +1,12 @@
+[package]
+name = "ivgobo"
+version = "0.36.4-dev"
+edition = "2024"
+publish = false
+license-file = "LICENSE"
+
+[dependencies]
+
+[features]
+update-lab = []
+updates = []
