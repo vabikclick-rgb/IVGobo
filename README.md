@@ -2,9 +2,9 @@
 
 # IVGobo
 
-[![Download IVGobo for Mac](assets/download.svg)](https://github.com/vabikclick-rgb/IVGobo/releases/download/v1.0.0/IVGobo-1.0.0-arm64.dmg)
+[![Download IVGobo for Mac](assets/download.svg)](https://github.com/vabikclick-rgb/IVGobo/releases/download/v1.0.1/IVGobo-1.0.1-arm64.dmg)
 
-**1.0.0** · Apple silicon · macOS 26 or later · 13.87 MB DMG · 33.8 MB installed · [SHA-256](https://github.com/vabikclick-rgb/IVGobo/releases/download/v1.0.0/SHA256SUMS.txt)
+**1.0.1** · Apple silicon · macOS 26 or later · 13.87 MB DMG · 33.8 MB installed · [SHA-256](https://github.com/vabikclick-rgb/IVGobo/releases/download/v1.0.1/SHA256SUMS.txt)
 
 **Turn a description into an editable scene. Render it locally on your Mac.**
 
@@ -40,7 +40,7 @@ For a live show, export the shot as a DXV3 clip for Resolume. For the event page
 
 Rust runs the command line, validates render requests and manages cancellation and final file delivery. Swift powers the Mac app, MCP server and native rendering engine.
 
-Your agent can write [Metal shaders](GUIDE.md#metal) and chain fragment and compute passes on the GPU. For example, it can render a scene in Three.js, pass color and depth textures to Metal, then apply depth of field, bloom and a final color grade. IVGobo can keep intermediate results on the GPU and reuse static textures across frames.
+Your agent can write [custom Apple Metal shaders](GUIDE.md#metal) in Metal Shading Language (MSL) and chain fragment and compute passes on the GPU. For example, it can render a scene in Three.js, pass color and depth textures to Metal, then apply depth of field, bloom and a final color grade. IVGobo can keep intermediate results on the GPU and reuse static textures across frames.
 
 ## Rendering on an M2 MacBook Air with 8 GB
 

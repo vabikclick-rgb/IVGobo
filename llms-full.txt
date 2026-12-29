@@ -1,6 +1,6 @@
 # IVGobo
 
-> IVGobo 1.0.0 is a free motion graphics app for Apple silicon Macs running macOS 26 or later. An AI agent can write a scene, render it on the Mac and revise the original code. IVGobo includes a local MCP server, a Python client, a command-line renderer and an optional chat assistant.
+> IVGobo 1.0.1 is a free motion graphics app for Apple silicon Macs running macOS 26 or later. An AI agent can write a scene, render it on the Mac and revise the original code. IVGobo includes a local MCP server, a Python client, a command-line renderer and an optional chat assistant.
 
 [Source and demo](https://github.com/vabikclick-rgb/IVGobo) · [Download for Mac](https://github.com/vabikclick-rgb/IVGobo/releases/latest) · [Short documentation index](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/llms.txt)
 
@@ -20,7 +20,7 @@ For a full edit with multiple camera angles, nested sequences, grading and a dia
 
 ## Installation and first connection
 
-The 1.0.0 download is a 13.87 MB disk image. Open it, drag IVGobo into Applications and launch the app once. The installed app occupies about 33.8 MB. It includes the renderer, MCP server and 20 packages. The bundled libraries load locally without npm or a CDN.
+The 1.0.1 download is a 13.87 MB disk image. Open it, drag IVGobo into Applications and launch the app once. The installed app occupies about 33.8 MB. It includes the renderer, MCP server and 20 packages. The bundled libraries load locally without npm or a CDN.
 
 **With an external agent.** Click **Copy MCP Instructions**. Paste the message into Codex, Claude Code or another MCP client along with a description of the shot. Try a request like this.
 
@@ -166,7 +166,7 @@ For a movie or animation, `frames` is a count. For example, five seconds at 24 f
 
 ## How does it run on a MacBook Air?
 
-Rust handles the command line, validation, cancellation and file delivery. Swift powers the app, MCP server and native rendering. Scenes can combine WebKit surfaces with Metal fragment and compute passes.
+Rust handles the command line, validation, cancellation and file delivery. Swift powers the app, MCP server and native rendering. You can write your own Apple Metal shaders in Metal Shading Language (MSL) with detail.metal, combine them with Three.js, Canvas or other libraries, and chain GPU passes for custom lighting, reflections, depth of field, color grading or effects of your own.
 
 On an M2 MacBook Air with 8 GB of memory, IVGobo 1.0.0 exported a minute of Metal animation at 2560 × 1440 and 50 fps to H.264 in 25.46 seconds. A 79.92-second vertical video with six animated titles took 23.03 seconds to export with Metal and HEVC Main 10. Both times are medians of three exports. See the [benchmarks and export settings](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/BENCHMARKS.md).
 
@@ -640,6 +640,8 @@ The whole triangle buffer uses one material per submitted model. Select individu
 The input pool accepts 512 textures and meshes combined per frame, up to 64 MiB per upload or snapshot and 256 MiB total. Textures accept up to 8192 pixels per dimension, 16,777,216 pixels total. A mesh accepts up to 2 million vertices and 12 million indices within the byte limit. Use `profile:true` to inspect `metrics.profile.native`. It includes pass counts, RealityKit draws, texture and mesh uploads, bytes uploaded, GPU snapshots and peak input bytes. These are logical input sizes. They exclude intermediate textures, driver allocations and WebKit memory.
 
 ##### Metal
+
+You can write your own Apple Metal shaders in Metal Shading Language (MSL) with `detail.metal`, combine them with Three.js, Canvas or other libraries, and chain GPU passes for custom lighting, reflections, depth of field, color grading or effects of your own. The `graphics` field in `ivgobo_environment` lists the bindings for the installed version.
 
 `detail.metal({source, entry, stage, values, textures})` creates a [Metal](https://developer.apple.com/documentation/metal) layer. Supply self-contained MSL up to 256 KiB per source. The host supplies `metal_stdlib`, the metal namespace and full-screen vertex stage. Omit preprocessor directives. The default entry is `render`. The optional read-only `constant float *p [[buffer(0)]]` contains width, height, seconds, frame index, fps and up to 1019 finite values, padded with zeros. Use individual float or half 2D textures and inline `constexpr sampler` objects. Inputs use straight RGBA with sRGB color values. Apply any required linearization in the shader.
 

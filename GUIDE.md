@@ -2,7 +2,7 @@
 
 [Overview](README.md)
 
-[Download IVGobo 1.0.0](https://github.com/vabikclick-rgb/IVGobo/releases/download/v1.0.0/IVGobo-1.0.0-arm64.dmg) for Apple silicon Macs running macOS 26 or later. Open the disk image and drag IVGobo to Applications.
+[Download IVGobo 1.0.1](https://github.com/vabikclick-rgb/IVGobo/releases/download/v1.0.1/IVGobo-1.0.1-arm64.dmg) for Apple silicon Macs running macOS 26 or later. Open the disk image and drag IVGobo to Applications.
 
 IVGobo renders HTML and SVG scenes on your Mac. Export PNG or WebP, H.264 or HEVC Main 10 MP4, ProRes 4444 MOV with alpha or Resolume DXV3 MOV. HTML scenes can use WebKit, bundled JavaScript modules, WebGPU and native Metal or RealityKit layers.
 
@@ -485,6 +485,8 @@ The whole triangle buffer uses one material per submitted model. Select individu
 The input pool accepts 512 textures and meshes combined per frame, up to 64 MiB per upload or snapshot and 256 MiB total. Textures accept up to 8192 pixels per dimension, 16,777,216 pixels total. A mesh accepts up to 2 million vertices and 12 million indices within the byte limit. Use `profile:true` to inspect `metrics.profile.native`. It includes pass counts, RealityKit draws, texture and mesh uploads, bytes uploaded, GPU snapshots and peak input bytes. These are logical input sizes. They exclude intermediate textures, driver allocations and WebKit memory.
 
 #### Metal
+
+You can write your own Apple Metal shaders in Metal Shading Language (MSL) with `detail.metal`, combine them with Three.js, Canvas or other libraries, and chain GPU passes for custom lighting, reflections, depth of field, color grading or effects of your own. The `graphics` field in `ivgobo_environment` lists the bindings for the installed version.
 
 `detail.metal({source, entry, stage, values, textures})` creates a [Metal](https://developer.apple.com/documentation/metal) layer. Supply self-contained MSL up to 256 KiB per source. The host supplies `metal_stdlib`, the metal namespace and full-screen vertex stage. Omit preprocessor directives. The default entry is `render`. The optional read-only `constant float *p [[buffer(0)]]` contains width, height, seconds, frame index, fps and up to 1019 finite values, padded with zeros. Use individual float or half 2D textures and inline `constexpr sampler` objects. Inputs use straight RGBA with sRGB color values. Apply any required linearization in the shader.
 

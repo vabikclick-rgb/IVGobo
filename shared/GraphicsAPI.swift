@@ -1,5 +1,6 @@
 enum GraphicsAPI {
     static let summary = """
+    \(ProductGuide.metal)
     Output is the canvas or SVG marked data-ivgobo-output, else first canvas or first SVG. \
     Per frame, detail.setOutput accepts a canvas at export size, OffscreenCanvas, SVG root or native layer. \
     detail.svgCanvas(svg) and layer.canvas() return a canvas promise for composition. Await native layers sequentially via detail.waitUntil. \

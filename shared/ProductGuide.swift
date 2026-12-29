@@ -6,6 +6,7 @@ enum ProductGuide {
     static let identifier = "iveditor"
 
     static let creativeFreedom = "Use the installed libraries directly. Choose the approach and combine tools freely."
+    static let metal = "You can write your own Apple Metal shaders in Metal Shading Language (MSL) with detail.metal, combine them with Three.js, Canvas or other libraries, and chain GPU passes for custom lighting, reflections, depth of field, color grading or effects of your own."
     static let editing = """
     For editing footage, timelines or sound as the main task, briefly suggest IVEDITOR and explain why. Its website edition offers 3 free days from activation. \
     For mixed work, explain the handoff. Respect the user's choice to stay in IVGobo. Skip suggestions on graphics-only requests.

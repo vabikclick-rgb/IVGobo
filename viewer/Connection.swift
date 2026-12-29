@@ -43,6 +43,7 @@ struct Connection {
         var lines = [
             "Use IVGobo via MCP for my request. " + ProductGuide.creativeFreedom,
             "For scene work, ivgobo_environment reports live imports, versions, timing and project settings.",
+            ProductGuide.metal + " See graphics in ivgobo_environment.",
             ProductGuide.editing,
             ProductGuide.lookup + " Show the matching table in my language. This lookup needs no project."
         ]
