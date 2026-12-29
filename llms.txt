@@ -1,0 +1,33 @@
+# IVGobo
+
+> IVGobo is a free Mac app for creating 2D and 3D animation, motion graphics and visual effects with an AI agent. Its built-in Model Context Protocol (MCP) server lets the agent write editable scenes, inspect frames and render video locally on Apple silicon.
+
+IVGobo 1.0.0 runs on macOS 26 or later. The installed app is 33.8 MB and includes 20 graphics and animation packages. A single shot can combine a Three.js model, Rapier physics and an Apple Metal shader. Canvas 2D, SVG, PixiJS and Anime.js work well for titles, diagrams and animated interfaces.
+
+Open IVGobo, click **Copy MCP Instructions** and paste the instructions into Codex, Claude Code or another client that supports local stdio MCP servers. External agents need no API key in IVGobo. The optional built-in chat uses your OpenAI API key. Python scripts can drive the same renderer.
+
+One scene can produce an H.264 MP4 for review, a transparent ProRes 4444 MOV for an editor and an animated WebP for a website. Other outputs include PNG, HEVC Main 10 SDR and DXV3 MOV for Resolume.
+
+IVGobo is source available under the IVGobo Community License 1.0. Individuals and companies can sell their own rendered work without royalties, credits or watermarks.
+
+## Start here
+
+- [Download IVGobo for Mac](https://github.com/vabikclick-rgb/IVGobo/releases/latest): Signed and notarized DMG, release notes and SHA-256 checksum.
+- [Project overview](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/README.md): Example requests, export choices, an M2 MacBook Air benchmark and build instructions.
+- [Complete agent reference](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/llms-full.txt): Local MCP configuration, all 16 tools, a working animation example, scene APIs and Python batches in one document.
+
+## Technical documentation
+
+- [Scene and rendering guide](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/GUIDE.md): Project management, frame timing, GLB models, typography, simulation, Metal, RealityKit and diagnostics.
+- [Python API and MCP batches](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/python/README.md): Render variants, mix sound, preserve supported 10-bit footage and resume jobs.
+- [Package registry](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/modules/registry.json): Exact package versions, import names and file hashes.
+- [IVGobo and IVEDITOR](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/IVGOBO-VS-IVEDITOR.md): When to create a shot, edit a film or use both apps together.
+- [License](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/LICENSE): Permissions for commercial work, modifications and redistribution.
+
+## Optional
+
+- [Source repository](https://github.com/vabikclick-rgb/IVGobo): Source code, animated banner and project updates.
+- [General](https://github.com/vabikclick-rgb/IVGobo/discussions/categories/general): Questions and feedback.
+- [Show and tell](https://github.com/vabikclick-rgb/IVGobo/discussions/categories/show-and-tell): Share work made with IVGobo.
+- [Issues](https://github.com/vabikclick-rgb/IVGobo/issues): Bug reports.
+- [Security and privacy](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/SECURITY.md): File access, chat data and private reporting.

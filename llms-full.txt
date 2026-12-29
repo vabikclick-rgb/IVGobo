@@ -1,0 +1,1250 @@
+# IVGobo
+
+> IVGobo 1.0.0 is a free motion graphics app for Apple silicon Macs running macOS 26 or later. An AI agent can write a scene, render it on the Mac and revise the original code. IVGobo includes a local MCP server, a Python client, a command-line renderer and an optional chat assistant.
+
+[Source and demo](https://github.com/vabikclick-rgb/IVGobo) · [Download for Mac](https://github.com/vabikclick-rgb/IVGobo/releases/latest) · [Short documentation index](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/llms.txt)
+
+Search for “One orbit, two exports” for a runnable example, “MCP tool map” for individual tools, “Scene and rendering reference” for graphics APIs or “Python and batch reference” for automation. The installed server reports its own capabilities through `ivgobo_environment` and its argument schemas through `tools/list`.
+
+## What can I make with IVGobo?
+
+A designer can describe a shot in ordinary language. The agent turns it into editable HTML, JavaScript or SVG. When the client changes a product name, the agent can change the lettering in the source, render a proof and keep the camera move exactly as it was.
+
+- **Product animation.** Inspect a GLB file, light the model in Three.js, animate the camera and pass color and depth textures to Metal for depth of field.
+- **Motion graphics.** Animate a chart from JSON, outline type with a project font or turn a logo into a transparent loop for a website.
+- **Effects and simulations.** Combine particles with physics, bake the motion and reuse it across versions of a title.
+- **Video overlays.** Add timed captions or animated callouts to footage. Deliver the graphics separately with alpha or composite them over compatible video.
+- **Batch production.** Change names, colors, data or timing with per-job parameters. Export individual shots, selected intervals or a series of files.
+
+For a full edit with multiple camera angles, nested sequences, grading and a dialogue mix, [IVEDITOR](https://iveditor.ivvideo.com/?utm_source=ivgobo&utm_medium=github&utm_campaign=llms) offers a multitrack timeline. One way to use both apps is to render a transparent lower third in IVGobo and place it over the interview in IVEDITOR. See the [workflow comparison](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/IVGOBO-VS-IVEDITOR.md).
+
+## Installation and first connection
+
+The 1.0.0 download is a 13.87 MB disk image. Open it, drag IVGobo into Applications and launch the app once. The installed app occupies about 33.8 MB. It includes the renderer, MCP server and 20 packages. The bundled libraries load locally without npm or a CDN.
+
+**With an external agent.** Click **Copy MCP Instructions**. Paste the message into Codex, Claude Code or another MCP client along with a description of the shot. Try a request like this.
+
+> Make a four-second loop for a weather site. Draw a thin contour map with one moving band of rain. Render a frame at two seconds, then export an animated WebP with a transparent background.
+
+The agent can manage the `.ivgobo` project in the working folder. No OpenAI key is needed in IVGobo for this connection. Rendering runs on the Mac even when the agent uses an online model.
+
+**With the built-in assistant.** Open **Chat**, enter your OpenAI API key in **Assistant settings**, then choose a model and effort level. **Draft** lets you discuss a scene. **Project tools** lets the assistant work on files and run renders. The project stores chat history. You can save the key separately in macOS Keychain.
+
+**With a script.** The app includes `ivgobo.py`. Python 3.9 or later and its standard library are enough to run the example below. The script starts its own local MCP process.
+
+## Local MCP configuration
+
+The server speaks JSON-RPC over stdio. The client launches the helper in the installed app. For clients that accept an `mcpServers` object, the following example assumes a standard installation. Replace the second argument with the absolute path of an existing project folder on the Mac.
+
+```json
+{
+  "mcpServers": {
+    "ivgobo": {
+      "command": "/Applications/IVGobo.app/Contents/Helpers/ivgobo",
+      "args": ["mcp", "/absolute/path/to/Shot"]
+    }
+  }
+}
+```
+
+A client that starts the server inside the desired folder can use `["mcp"]`. The optional second argument can also be the absolute path of an existing `.ivgobo` document. For another installation location, use the command from **Copy MCP Instructions**.
+
+The folder is the workspace for this connection. File arguments in tool calls are plain filenames inside it. The agent can open the only project there or create one automatically. When several projects share a folder, `ivgobo_project` can list them and open the intended document. The project file tracks selections and chat. Keep the scene files, models and media with it when moving the work.
+
+## One orbit, two exports
+
+This example draws a moving point with a curved trail. Both outputs use the same source and clock. The amber version is a transparent website loop. The blue version is a transparent video layer for an editor. The color comes from job data, so changing it requires no source edit.
+
+In a fresh folder, save the following as `Orbit.html`.
+
+```html
+<!doctype html>
+<canvas width="480" height="270"></canvas>
+<script>
+const canvas = document.querySelector("canvas")
+const ctx = canvas.getContext("2d")
+const turn = Math.PI * 2
+window.addEventListener("ivgobo:frame", ({detail: d}) => {
+  const angle = turn * d.time / 2
+  ctx.clearRect(0, 0, canvas.width, canvas.height)
+  ctx.fillStyle = d.params?.color ?? "#ffab42"
+  for (let i = 32; i >= 0; --i) {
+    const a = angle - i * 0.045
+    const weight = 1 - i / 33
+    ctx.globalAlpha = weight * weight
+    ctx.beginPath()
+    ctx.arc(240 + 152 * Math.cos(a), 135 + 86 * Math.sin(a),
+            3 + 10 * weight, 0, turn)
+    ctx.fill()
+  }
+  ctx.globalAlpha = 1
+  d.setOutput(canvas)
+})
+</script>
+```
+
+A connected agent can also create that file with `ivgobo_create`. For a PNG proof, call `ivgobo_render` with these arguments.
+
+```json
+{"file":"Orbit.html","width":480,"height":270,"fps":24,"frame":12}
+```
+
+At frame 12 the point should be at the bottom of its orbit, near pixel (240, 221). The four corners should be transparent. A complete turn takes 48 frames at 24 fps. Frame 48 repeats the starting position, so the loop uses frames 0 through 47.
+
+For both exports, save this script as `render.py` next to the HTML file.
+
+```python
+from pathlib import Path
+from uuid import uuid4
+from ivgobo import Client, step
+
+folder = Path(__file__).resolve().parent
+run = "orbit-" + uuid4().hex[:10]
+common = dict(file="Orbit.html", width=480, height=270, fps=24, frames=48)
+steps = [
+    step("web", "render", **common, format="webp",
+         params={"color": "#ffab42"}, output=run + ".webp"),
+    step("overlay", "render", **common, format="prores4444",
+         params={"color": "#48afff"}, output=run + ".mov"),
+]
+
+with Client(folder) as app:
+    app.manage_project()
+    plan = app.preflight(steps, run_id=run)
+    app.start(steps, run_id=run, expected_revision=plan["revision"])
+    report = app.wait(run, timeout=120)
+    if report["state"] != "done":
+        raise RuntimeError(report)
+    for name in ("web", "overlay"):
+        result = app.result(run, name)
+        print(folder / result["output"], result["frames_written"])
+```
+
+Run this command from that folder.
+
+```sh
+PYTHONPATH="/Applications/IVGobo.app/Contents/Resources" python3 render.py
+```
+
+Each run gets new filenames. To try another palette, edit the two `color` values. To change the speed while keeping a seamless loop, change the period in the scene and set the frame count to the new period in seconds times the frame rate.
+
+## MCP tool map
+
+| Tool | Use |
+| --- | --- |
+| `ivgobo_environment` | Read renderer capabilities, installed imports, versions and project settings. |
+| `ivgobo_project` | List, ensure, create, open, save or close a document. Check its state and its window separately. |
+| `ivgobo_list` | Find HTML and SVG sources. |
+| `ivgobo_read` | Read a source by lines or page through a long line by byte offset. |
+| `ivgobo_create` | Write a new HTML or SVG source using the `html` field. |
+| `ivgobo_patch` | Replace a unique literal fragment and keep the revision in a new file. |
+| `ivgobo_media` | Find local media, inspect tracks or analyze audio for animation. |
+| `ivgobo_models` | Inspect GLB meshes, materials, cameras and animation clips. |
+| `ivgobo_text_paths` | Convert a line of type into positioned glyph outlines. |
+| `ivgobo_render` | Start a still, movie or WebP job. |
+| `ivgobo_status` | Check progress, readiness and errors for a single job. |
+| `ivgobo_cancel` | Stop a single active job by ID. |
+| `ivgobo_frame` | Decode a frame or crop from a finished movie without running the scene again. |
+| `ivgobo_origin` | Look up recorded source and frame information for an output. |
+| `ivgobo_execute` | Submit a batch or check it with `preflight`. |
+| `ivgobo_run` | Start, inspect, pause, resume or cancel batches and retrieve individual results. |
+
+A render request returns a job ID. The list of expected files describes what the job plans to write. For single jobs, `state="done"` and `output_ready=true` confirm delivery. For a batch that returns `running`, ask for status using the same run ID and check the relevant step. The optional `output` filename belongs to a batch render step. Single renders assign filenames automatically.
+
+## Which export should I choose?
+
+| Deliverable | Tool arguments | Typical use |
+| --- | --- | --- |
+| PNG | `frame`, zero-based | Check a specific pose, crop or alpha edge. |
+| H.264 MP4 | `format="h264"` | Share a review copy or deliver a standard video. |
+| HEVC Main 10 MP4 | `format="hevc10"` | Deliver 10-bit SDR video with a compatible native underlay. |
+| ProRes 4444 MOV | `format="prores4444"` | Composite an animated graphic over footage in a video editor. |
+| DXV3 MOV | `format="dxv3"` | Play visuals in Resolume. |
+| WebP | `format="webp"` | Embed a silent loop on a website with an ordinary image tag. |
+
+For a movie or animation, `frames` is a count. For example, five seconds at 24 fps takes 120 frames. A 10-bit output setting cannot restore color precision lost in an 8-bit canvas. For supported 10-bit SDR footage, use a native `underlay` and draw just the overlay. See “Precision and sound” for the exact input requirements and audio options.
+
+## How does it run on a MacBook Air?
+
+Rust handles the command line, validation, cancellation and file delivery. Swift powers the app, MCP server and native rendering. Scenes can combine WebKit surfaces with Metal fragment and compute passes.
+
+In a published test on an M2 MacBook Air with 8 GB of memory, IVGobo 0.32.0-dev rendered a 60-second scene with two Metal passes in 89.4 seconds using cached textures. Uploading the three static textures on every frame took 192.1 seconds. All 3,000 decoded frames matched. The [benchmark](https://github.com/vabikclick-rgb/IVGobo#rendering-on-an-m2-macbook-air-with-8-gb) describes one run per mode.
+
+## Can I use the output commercially?
+
+Yes. The [IVGobo Community License 1.0](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/LICENSE) allows individuals and companies to sell their own creative work without royalties, watermarks or a credit requirement. IVGobo is source available. The license has separate terms for redistributing the software, selling forks and offering hosted access.
+
+## Project links
+
+- [Releases and checksums](https://github.com/vabikclick-rgb/IVGobo/releases)
+- [Build from source](https://github.com/vabikclick-rgb/IVGobo#build-from-source)
+- [Third-party notices](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/THIRD-PARTY.md)
+- [Security and privacy](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/SECURITY.md)
+- [Questions and feedback](https://github.com/vabikclick-rgb/IVGobo/discussions/categories/general)
+- [Show and tell](https://github.com/vabikclick-rgb/IVGobo/discussions/categories/show-and-tell)
+- [Report a bug](https://github.com/vabikclick-rgb/IVGobo/issues/new/choose)
+
+## Scene and rendering reference
+
+[Original guide](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/GUIDE.md)
+
+### Local build
+
+Use a Mac with the Apple Swift compiler, macOS SDK, Rust and Cargo. Run `./build.sh` from this folder. It builds offline and places the application in `.build/<version>/IVGobo.app`. After local signing and validation, the build updates the version link and the stable development path `.build/current/IVGobo.app`. Each build has its own directory under `.build/releases/`. Keep previous directories while clients still use them. New MCP connections report an optional `build_id` in serverInfo. A missing ID means the build is unknown. Reconnect clients that still use an older path after their work finishes. The development build has been tested on Apple silicon with macOS 26.5.1.
+
+### Software updates
+
+Builds with Sparkle offer **IVGobo → Check for Updates…**. Use **Automatically Check for Updates** to enable or disable daily checks. Manual checks remain available either way. The app contacts GitHub for a signed release feed. It does not send your project, chat, API key or system profile with an update check.
+
+Choose **Later** to keep working. **Update & Restart** downloads the complete app, including the rendering tools and bundled libraries. **Update When Idle** waits for work to finish. Resume or cancel unfinished batches before installing. Keep the app in a writable Applications folder. After an update, reconnect older MCP sessions using the current instructions.
+
+Run the app once before starting a new MCP installation so it can initialize its local update state. Regular local builds omit Sparkle and have no update menu. The distribution build uses the verified Sparkle 2.11.1 SDK directory in `IVGOBO_SPARKLE_SDK` and a public Ed25519 key in `IVGOBO_PUBLIC_KEY`. Both are build inputs. Independent distributors must configure their own identity, key and feed before enabling updates.
+
+### Projects
+
+For an agent-led session, click **Copy MCP Instructions** and describe the task. Your agent can create, reopen, save and close the project. See [Connecting](https://github.com/vabikclick-rgb/IVGobo/blob/main/GUIDE.md#connecting).
+
+For manual setup, choose **New** (⌘N) and save a .ivgobo file in a dedicated folder. Use **Open** (⌘O) or drop a single local file onto the preview. You can open projects, HTML or SVG sources, GLB models and MP4 or MOV clips. Sources and videos for the active project must be in its folder. Click the video or source name to reveal the file in Finder. The preview header shows the resolution and frame rate of the current clip.
+
+One project is active in the window. The file contains the conversation, drafts, scene proposals, export settings and relative media names. Move the entire folder to preserve links. **Save As** includes the conversation. Use it in the same folder to recover edits after another writer has changed the file.
+
+### Export and playback
+
+For manual export, press ⌥⌘E and choose **Format**. The choice is saved in the project. Old documents without a format use H.264. Manual exports are silent. Agents can request sound with the audio option. All video dimensions must be even. The rate is an integer from 1 to 240 fps.
+
+Set **Width**, **Height**, **FPS** and **Frames**. The preview keeps the current clip and its own timing until a new video opens. **Export** (⌘E) suggests an unused filename. The status bar shows the worker's frame count and elapsed time. Wait for the file to finish writing or use **Stop** (⌘E) to cancel. Click the status message after export to read the full report.
+
+#### Export a range
+
+Press ⌥⌘E and click **Full clip**. Drag either handle or enter the first and last frame numbers. Both are included, starting at frame 0. **Use playhead** sets either endpoint when the loaded clip matches the scene's frame rate and length. Choose **Apply**, then **Export**. The suggested filename includes the endpoints. **Full clip** in the range panel clears the selection. It also clears when switching sources or reopening a project. An exported excerpt opens in the player and can be saved as the current project clip. The **Frames** field keeps the full scene length.
+
+For a two-second excerpt at 24 fps, select 60–107. From the command line the arguments are the **length** and the **start**, so this is 48 frames starting at 60.
+
+```sh
+ivgobo render Scene.html Excerpt.mp4 1920 1080 24 48 --start-frame 60
+ivgobo render Scene.html Excerpt.mov 1920 1080 24 48 --start-frame 60 --format prores4444
+```
+
+The optional MCP and Python field is `start_frame` with `frames`. It defaults to zero. Their sum may be at most 1,000,000. The single PNG argument `frame` is already absolute and cannot be combined with `start_frame`. Use `--project` in a dedicated project folder for CLI access to persistent bakes. Standalone exports do not save them.
+
+The movie starts at presentation time zero. The scene's clock stays absolute. For this example, the first captured event has `detail.index === 60` and `detail.time === 2.5`. Ordinarily the host sends events 0–59 with `detail.capture === false`. Advance state, fixed time steps, random generators and any feedback buffers that affect later frames during this period. Skip drawing or readbacks only when they have no effect on the next frame. Nothing after frame 107 is calculated.
+
+##### Optional direct start
+
+Both a single PNG and a movie range use the first requested frame for seeking. A status receipt includes `seek_mode` (`from_zero`, `sequential`, `direct` or `replay`) and `warmup_reason` (`none`, `scene_requires_history`, `bake_unavailable`, `cache_disabled` or `cache_refresh`). They can be `pending` while the engine loads.
+
+A scene that can draw its first requested frame from absolute time or complete baked samples may set `window.ivgoboSeek = true` during document initialization. Initialize output surfaces and other drawing resources on first use, even if the index is nonzero. For a stateful solver, keep all state updates inside its bake producer and draw from the returned sample. Unbaked state, native simulations and accumulating effects need sequential replay unless the scene can initialize that state itself. Existing HTML keeps sequential replay by default. Standalone SVG images can start directly.
+
+A direct start reads dynamic baked tracks at the requested offset. If a required track is missing, starts late, is too short or cannot be read during initial validation, IVGobo discards the unpublished attempt and retries once from frame 0. This also handles disabled storage and refresh. Still layers can be built on demand. A cold retry costs an additional worker launch. The metrics report `startFrame`, `warmupFrames`, `steps` and `replayedAfterMiss` for the successful attempt. The total elapsed time includes retries.
+
+| Action | Control |
+|---|---|
+| Play or pause | Click the video, click the play button or press Space |
+| Step one frame | Left or Right Arrow |
+| Repeat the preview | Click the loop button beside the frame number |
+| Show or hide project chat | **Chat**, ⌥⌘S or **View → Toggle Project Chat** |
+| Send a message or stop a reply | ⌘Return |
+
+Playback keys leave text editing alone. Press Escape to leave a field. Looping affects playback only.
+
+| Format | CLI and MCP value | Output |
+|---|---|---|
+| MP4 · H.264 | `h264` (default) | Opaque, black matte |
+| MP4 · HEVC Main 10 | `hevc10` | 10-bit 4:2:0 SDR BT.709 via Metal, opaque |
+| MOV · ProRes 4444 + Alpha | `prores4444` | Apple ProRes 4444, premultiplied alpha, tag `ap4h` |
+| WebP | `webp` | Silent looping animation with alpha. A one-frame export produces a still. |
+| MOV · Resolume DXV3 | `dxv3` | Normal Quality DXT1 without alpha, black matte, tag `DXD3`. Width must be a multiple of 16. |
+
+For WebP use even dimensions and `frames` or `ranges`. Use `frames=1` and `start_frame` for a specific still. The encoder uses lossy 8-bit sRGB color (quality 86), supports transparency and rounds absolute frame times to milliseconds. The animation repeats indefinitely. Browser playback at high frame rates varies. RIFF files must stay below 4 GiB. Omit audio, underlay and bitrate settings.
+
+For transparent video, leave the desired areas transparent in the scene. A painted background stays opaque. Web graphics currently provide 8-bit color and alpha. The ProRes encoder receives premultiplied sRGB pixels. IVGobo checks the decoded alpha of the first frame containing transparency before publishing the video. Pause a ProRes 4444 clip to switch between checkerboard, white and black with the background button beside the time display. The backdrop affects preview only.
+
+DXV3 stores independent BC1 textures without secondary compression. Allow approximately 1.04 MB per frame at 1920×1080 or 4.15 MB at 3840×2160. One minute at 3840×2160 and 24 fps takes 5.97 GB. IVGobo checks available space against the fixed size of all requested DXV3 files, including split ranges and layers. ProRes and H.264 sizes vary by content. An encoder failure or cancellation during rendering leaves the destination unpublished. Existing files are never replaced. IVGobo can play its own DXV3 exports using its built-in reader. Other MOV files use the system player. Export works locally without installing [Resolume](https://resolume.com/support/rendering-to-dxv) or an external encoder. An independent decoder verified the DXV3 track, timestamps and frame order.
+
+#### Command line and MCP
+
+The command is in `IVGobo.app/Contents/Helpers/ivgobo`. These examples assume the executable is on your path and the source draws at the requested size.
+
+```sh
+ivgobo render Scene.html Preview.mp4 1920 1080 25 100
+ivgobo render Scene.html Delivery.mp4 1920 1280 50 3000 --mbps 20
+ivgobo render Scene.html Overlay.mov 1920 1080 25 100 --format prores4444
+ivgobo render Scene.html Banner.webp 1280 720 24 96 --format webp
+ivgobo render Scene.html Stage.mov 1920 1080 25 100 --format dxv3
+```
+
+For H.264 and HEVC, the optional `mbps` argument requests an average rate in decimal megabits per second. Omit it for the existing automatic rate. CLI uses `--mbps`. In the app, open **Format**, choose H.264 or HEVC and use **Average video bitrate** → **Apply**. **Auto** restores automatic selection. The project saves the choice. Agents can read `project.settings.mbps` in the environment and supply it explicitly. PNG and MOV reject this argument.
+
+Poll `ivgobo_status` for `stage`, `frames_done`, `frames_total`, `percent` and warmup details. Each requested frame counts once after all layers accept it. Warmup and gaps are excluded. Wait for `state=done` before opening a result. On success `target_mbps` gives the requested target and `actual_mbps` gives the encoded video sample rate when available, excluding container overhead. They describe the first main file. For split or layered jobs read each entry in `outputs`. Rates can differ from the target, especially for short or simple content. See the [Python metrics guide](https://github.com/vabikclick-rgb/IVGobo/blob/main/python/README.md#agent-rendering).
+
+For `ivgobo_render`, pass `format` with `frames`. Omission selects `hevc10` with `underlay` and otherwise `h264`, even if the project window has a different selection. Read the project's saved choice from `ivgobo_environment.project.settings.format` when present. `videoFormats` lists format values and restrictions. Use `frame` alone for a PNG. On successful video export, `ivgobo_status` includes the output filename, byte count, container, codec tag and alpha capability. For scheduled names, read `expected_files`. Wait for successful completion and `output_ready` before using them.
+
+#### GPU diagnostics
+
+In the main scene document, using a WebGL or WebGL2 program that failed to link fails the render. The job detail includes the frame, available vertex or fragment compiler messages, SHADER_NAME when present, and the program log. Line numbers refer to GLSL after library preprocessing. Libraries may add a prefix or expand includes. Agent activity displays **WebGL shader error**. A shader compiled for a capability check and never used does not fail the render.
+
+IVGobo also checks the canvas at output, layer, bake and native texture capture. A lost WebGL context on that canvas fails capture. For configured WebGPU canvases, the check reports device loss and uncaptured errors observed on the configured device. Use WebGPU error scopes for intentional validation probes. Explicit device destruction is ignored. Return a healthy fallback canvas if a context fails. For intermediate canvases you composite yourself, call `ivgoboCheckGPU(canvas)` before copying pixels.
+
+For a Blob worker, prepend `window.ivgoboWorkerDiagnostics` to the worker source and call `self.ivgoboCheckGPU(canvas)` inside the worker before sending the result. Forward thrown errors to the frame's `detail.waitUntil` promise, for example by rejecting it from the worker's error handler. IVGobo does not rewrite arbitrary worker scripts or intercept their messages.
+
+The checks leave custom callbacks in place and do not read pixel brightness or consume GL errors. Asynchronous GPU notifications arriving after capture may be missed. Unconfigured compute devices and uninstrumented workers require scene-side checks. Check the output for visual quality.
+
+### Inspect and use GLB models
+
+Press ⌘I or choose **Open** to inspect a binary glTF 2.0 model. Drag to orbit, scroll to zoom or use the camera menu. **Fit** returns to the orbit view. Use **Skeleton** and **Wireframe** to check rigging and geometry. For animated files, choose a clip or the rest pose, play, pause or scrub. The sidebar lists dimensions, materials, texture maps and the hierarchy of the default scene. The preview lighting and camera are local to the inspector.
+
+With a project open, **Add to project** copies an external model alongside the document and selects the copy. A numbered filename avoids replacing existing files. **Use in project** selects a model already in that folder. Reopen project models via **Files** or the eye next to the model name in chat. Selecting another model keeps earlier files in the folder. The project stores the selected filename. Move all model files with the project.
+
+A project scene can read any supported GLB in the top level of its project folder. The same applies to a client bound to a folder by MCP. Standalone HTML without a project has no model directory. Keep unrelated material outside the project. The `ivgobo_models` tool lists GLB filenames. With `file`, it returns a local URL, material properties, texture references, node indices, joints, cameras, clip names, durations when known and estimated bounds before skinning. Use `offset` and `count` to page the collections.
+
+Import `GLTFLoader` from `three/addons/loaders/GLTFLoader.js`. The local adapter loads Meshopt (EXT and KHR), Draco and KTX2/Basis (ETC1S and UASTC, including Zstandard) on demand for binary GLB files. A file can combine codecs. Use the returned `ivasset://project/` URL with its percent-encoded filename. Wait for asynchronous work with `detail.waitUntil(promise)`.
+
+```js
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const loader = new GLTFLoader().setRenderer(renderer);
+const model = await loader.loadAsync(url);
+```
+
+Pass an initialized WebGL or WebGPU renderer for GPU texture selection. Without `setRenderer`, the automatic Basis loader requests portable RGBA pixels, which may require more memory. For manually driven WebGPU animation, set `renderer.frameAutoUpdate = false`, await `renderer.init()` and call `renderer.updateFrame(deltaSeconds)` once per frame, including warmup. This advances per-frame resources such as skeletons even when exporting faster than the display refresh rate.
+
+The adapter respects explicit decoder choices. The original loader is available as `three/addons/loaders/GLTFLoader.raw.js`. Direct imports of `three/addons/loaders/DRACOLoader.js`, `three/addons/loaders/KTX2Loader.js` and `three/addons/libs/meshopt_decoder.module.js` are also available. Dispose of custom loaders when finished. Bundled decoder files are local and versioned with Three.js. See the [decoder notices](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/packaging/GLB-NOTICES.txt).
+
+The report's `compression` field lists used, required and optional compression extensions, the installed decoders and `estimatedDecodedBytes`. KTX2 image records include encoding, dimensions, mip count and transfer function. The estimate covers declared decoded Meshopt views, Draco geometry and RGBA texture levels. Worker, scene and GPU memory can exceed it. Metadata inspection checks structure and ranges. Render a frame to verify the payload and appearance.
+
+Use self-contained GLB 2.0 files up to 128 MiB with at most 16 MiB of JSON. Embed textures and avoid external resources. This build accepts 2D Basis images up to 8192 pixels per side and limits the total estimated decoded data to 384 MiB per model. Separate .gltf resources and external buffers are unsupported.
+
+### External agents
+
+#### Agent monitor
+
+IVGobo starts with a full-width viewer and an activity panel. Open **Files** to browse the current project. Use **Chat** in the toolbar to show or hide the optional assistant. Chat stays hidden on launch even when the project contains a conversation. The **Agent activity** strip shows the client's local MCP connection, single or batch execution, scene, task, output frame progress, render throughput and loaded graphics modules. Open task history to inspect the latest 40 entries. Green checks mark completed work. Repeated status queries affect the request rate without creating new tasks. Each batch step has its own status. If completion is unknown, the entry stays unconfirmed. Optional external updates are labeled with their reporting client. CPU history and RAM estimates are for the whole Mac. The RAM estimate uses active, wired and compressed pages.
+
+The bottom row shows tool calls reported by clients for this project. Each bar covers one second of the last 32 seconds. The latest tool name appears first. Status checks count as calls, and connection heartbeats do not. Several calls can arrive together, so the names are a sample, not a trace. No extra agent reports are required.
+
+A batch with multiple render jobs shows one circle per render in execution order. Other steps are included only in the overall batch count. Numbers mark queued renders, a moving highlight marks the active render, and the inner arc shows reported progress. A check confirms completion. An exclamation mark indicates a failure, fast-forward a skipped render, pause a paused render, and a cross a cancellation. Scroll longer queues horizontally. Hover for the render number and state. Reduce Motion disables the rotating highlights.
+
+With a bound document, MCP `ivgobo_project` operation `status` checks the window independently of document `state`. The check never switches projects. Window `opened` matches the document path and UUID. `pending` means a switch is deferred until work finishes, `other` means a different document, and `empty` means no viewer document. `headless` means no reachable viewer channel, `chat` indicates the embedded session. A slow viewer can return `unconfirmed`. Check status later if needed without creating another document. Rendering does not depend on this confirmation.
+
+When an agent opens a project, an idle empty window can follow automatically. A switch within the same workspace checks the previous document. A busy window or pending edits can block a switch. A different project triggers a notice and stays isolated. A client from a previous build needs the current launch command for live reporting. A client that exits between commands will also disconnect between commands. Work outside the application is visible only when a client sends an optional [viewer update](https://github.com/vabikclick-rgb/IVGobo/blob/main/python/README.md#optional-viewer-updates). Rendering works with the window closed.
+
+The colored names under the frame count show technologies the renderer has reported for this job, including loaded dependencies. Hover over the row to see the full list when it ends in **+N**. Each newly reported name lights up once during rendering. The dots pulse with the render stage, turn amber while the file is finalized, and become green checks when the result is confirmed. These indicators describe the job as a whole. Individual device or library utilization is not measured. A batch step briefly highlights the step count when it completes. Motion stops when the window is hidden or macOS Reduce Motion is on. No extra client calls or prompts are needed.
+
+**Agent activity** counts completed render jobs, including individual PNG frames, ranges, videos and each render step in a batch. A checkmark stays in recent history even if the job finishes too quickly to show live progress. Failed and cancelled jobs do not increase the count. Frames inside a movie update its progress instead of filling the history. A video starting at frame zero without explicit ranges appears as **Video**.
+
+**Follow Output** (⌃⌘L) shows a paused, completed movie without changing saved project settings or interrupting playback. For a batch the viewer waits for the last published video. If a new export arrives while your current clip is playing or follow is off, **New video ready** appears above the player. Use **View → Latest Video** to select the result yourself. Reopening a project with no selected clip can recover an IVGobo export from its origin metadata. Older unscoped results are eligible only in a folder with one project. Files made by other encoders are available through **Files** or **Open**.
+
+Activity events travel through a local macOS message port. A separate project request on the same port carries a local document path, its ID and, for a switch, the previous scope. It can return the window state. The optional stream carries project and file names, client labels, stages and counters. No frame images, prompts, scene source, API keys or tool arguments are sent. Set `IVGOBO_MONITOR=0` in a client process to turn off activity and window requests. The app can still detect published videos in the project folder.
+
+#### Connecting
+
+Click **Copy MCP Instructions** and paste the message into your agent's chat with your request. In an empty window this copies a workspace command with no folder picker. With a source or movie open the command includes its folder. An open project supplies its own path and ID.
+
+The message includes the local IVGobo command and the name of the live environment tool. It includes a project or folder path and a project ID when available. It excludes keys, project contents and chat history. A connected client can read sources, inspect models, render and create files in the selected folder.
+
+Copying leaves client settings unchanged. If the agent needs help connecting, its MCP client can use the included `command` and `args` for the `ivgobo` stdio server. Run `ivgobo mcp` in the task folder. If your client starts servers elsewhere, supply the source folder as the next argument. A full path to a specific .ivgobo file works too. Client setup or permission may be required. Use a new connection for another folder.
+
+#### Comparing editing workflows
+
+For a question about IVEDITOR, the [workflow comparison](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/IVGOBO-VS-IVEDITOR.md) is available from the installed application. An MCP client can request `ivgobo_environment` with `{"guide":"iveditor"}` and display the returned `markdown` in the user's language. This read-only lookup also works in an empty workspace. A normal environment call without arguments still returns live runtime information.
+
+In the built-in chat, **Project tools** can retrieve the same reference. **Draft** can show the bundled table directly alongside a short answer, without enabling project tools or making an extra API request. A displayed comparison stays with that reply in the project. Later prompts omit the saved table.
+
+#### Agent-managed projects
+
+The agent can call `ivgobo_project` with `operation: "ensure"`. A folder connection also does this on the first environment check, edit, render or batch start. Discovery and listing alone leave files unchanged. In an empty workspace IVGobo uses the folder name for a new .ivgobo file. One existing document reopens automatically. With several candidates, use `list` and `open` with the matching filename. Only plain filenames inside the launch folder are accepted. Use `create` for a separate project. Existing files are protected.
+
+The current document tracks saved sources and published movies. A batch updates the selection at the end. `status` shows the current document and autosave mode. For compatibility a connection started with a specific .ivgobo path needs `ensure` to enable automatic selection updates. `save` accepts optional local `source` and `clip` filenames. A conflicting manual selection produces a warning. Check the document before continuing. `close` saves and releases it. Finish a running render or batch before switching. Ending a connection leaves the file available for review.
+
+The `window` field on project operations reports the viewer separately. A delayed open request triggers one brief check of the active document. If the window reports `unconfirmed`, the project is already bound and the window may open later. The window title shows the running version and current document. With **Follow Output** (⌃⌘L) enabled, a free agent-opened window can follow another project after a batch of PNG proofs, even if no movie was saved and the first client is still connected. When work on the first project is the only blocker, IVGobo can return `busy` and retry the latest open request once that work ends. The window rechecks the document identity and user activity before switching. A background status check alone cannot request a switch. Playback, open chat, unsaved edits and manual projects prevent automatic handoff between folders. When another project requests the window, its name and live progress appear in **Agent activity**. Choose **Switch** to open that project directly when the current work is safe to leave. The current project's history and preview remain separate until switching. With the app closed the agent can work headlessly. In **Project tools**, the built-in assistant saves its reply to the original conversation before switching the window.
+
+The environment tool reports the installed runtime, frame timing, current source and render settings. The server provides editable text outlines via `ivgobo_text_paths`, HTML and SVG editing, rendering, status, frame crops and cancellation. Choose **Files** above the player to see the newest sources and videos in your project folder. Select an item to open it. This mode requires no OpenAI key in IVGobo. The `html` field carries UTF-8 source for both formats. The filename extension determines the rendering mode. The `graphics` field describes the layer API.
+
+#### Agent rendering
+
+For a single render, assign a fresh lowercase UUID in `job` before sending the request. After a lost response, use `ivgobo_status` with that ID in the original project. The special value `recent` lists up to 32 recent jobs. A recovered receipt is compact and omits profiling. An interrupted job has no confirmed final receipt. Check `expected_files` before starting over. Closing the original client still stops an active single render. Hidden `.ivgobo-jobs-*` folders hold local receipts with names and file identities. They do not contain the scene code. Keep them private.
+
+Use `ivgobo_run` with `operation` set to `list` to find recent batch IDs. A `history` response is read-only. Check `recorded_state`, then inspect individual file availability and verification with `details` enabled. Moving a project or changing builds can prevent resumption. Legacy journals from before 0.35.5 require their original location.
+
+Each WebScene keeps the first GLB revision it reads for a given name. The combined snapshot budget is 128 MiB. Beyond that budget, repeated reads are checked against the original digest. A changed model is rejected. A new render can pick up new bytes. This does not freeze all inputs across separate batch steps.
+
+An agent can use `ivgobo_render` with `ranges` to export several intervals in one pass. Set `split` for separate clips and `profile` to identify slow frames, model reads and time spent at each stage. `ivgobo_origin` maps an output frame back to its source revision and time using local file metadata or a verified project record. Since 0.31 the project can retain up to 64 recent primary movie records. Keep the original filenames when moving the folder. A lookup without the local attribute reads the movie to verify its SHA-256 digest. `ivgobo_media` lists project inputs and measures audio windows. A list contains up to 512 entries. Choose a smaller `limit` for shorter replies. While `has_more` is true, send `next_offset` as the next zero-based `offset`. Restart at zero if the folder contents change. In Python, `client.iter_media()` follows the pages. Omit paging arguments when inspecting a named file.
+
+An HTML scene receives optional JSON data in `detail.params`. Pass filenames in `media` to enable `detail.image`, `detail.videoFrame`, `detail.audio`, project fonts and LUTs. The scene can supply named surfaces via `detail.setLayer`. Request `layers` on the job to save them alongside the main output. PNG and ProRes 4444 preserve transparency. Audio analysis provides animation data. Pass `audio` to include sound. Use a transparent scene with `underlay` to composite directly over a [10-bit SDR video](https://github.com/vabikclick-rgb/IVGobo/blob/main/python/README.md#precision-and-sound). See the [Python and scene API](https://github.com/vabikclick-rgb/IVGobo/blob/main/python/README.md#agent-rendering) for examples, limits and timing.
+
+#### Batches and Python
+
+Submit linked source edits, PNGs and movie exports with `ivgobo_execute`. Use `ivgobo_run` for longer runs, progress, pause, resume, cancellation and retrieving individual results. A run works in one folder, one step at a time. Its private checkpoint in `.ivgobo-runs` includes the submitted steps and source text. Keep the connection open during rendering. Closing the client pauses unfinished work.
+
+At batch completion and on terminal status or result requests, IVGobo checks the main render, parts and layers against recorded file identities, sizes and modification times. A missing or replaced file can change a reported success to a failure. Restoring the original file preserves its receipt. A new copy may have a different identity.
+
+After an interruption, reconnect to the same project and build. Check the run ID and resume that run. The coordinator records completed files before moving them into place, one file at a time with the main output last. A crash during this step can leave some files visible. Leave these and the hidden staging folder in place. Resume checks their identities and finishes the set without encoding it again. If a file changed or a name was taken, resolve the conflict first. An interrupted render without that checkpoint needs to render the current step again.
+
+The [Python client and batch reference](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/python/README.md) covers both MCP tools. The module is also installed as `IVGobo.app/Contents/Resources/ivgobo.py`. No extra packages or API key are required.
+
+#### Checking the MCP connection
+
+Hover over the connection in Agent activity for the viewer and client builds of the current project. **Build mismatch** means a different build ID. **Unknown build** means an ID is missing. Let current jobs finish, copy MCP instructions from the intended app, update the launch command in your client and reconnect.
+
+### Built-in chat
+
+#### Project tools
+
+Choose **Project tools** above the conversation to work directly in the current project folder. IVGobo starts its own local MCP process and discovers the same tools and arguments that external clients receive. No separate MCP setup, Python installation or external agent is required. Access stays on for this open project until you choose **Draft**, replace or clear the key, close the project or open another one. A project file cannot enable this access.
+
+The assistant can inspect project sources, models and media, run scene code, save new files, render individual frames and movies, and manage batches. It can request source text, model details, filenames, audio analysis, tool results and PNG images or crops. These results go to OpenAI along with the current file selections. Video, audio and GLB inputs are processed locally. Source code may include embedded assets. The API key stays out of the project and local tool calls.
+
+The assistant can make up to 32 requests per message. Follow-ups include earlier tool results from the same turn. Status checks can wait locally for up to 60 seconds per call. Expand **Project actions** under a reply to inspect operation names, output files, job and run IDs and shared-image indicators. Brief receipts stay in the project and recent ones provide context in this mode. Raw tool messages and images are transient. Use the output link or **Files** to open a result.
+
+**Stop** ends the reply and disconnects the local session. Disconnecting stops an active single render and pauses unfinished batches. Completed files remain. To continue a batch later, select **Project tools** and ask to resume the saved run ID in the same project and build. Single job IDs belong to the active connection.
+
+#### Draft
+
+Newly opened projects start in **Draft**. The assistant can propose changes without direct project tools. The following attachments apply only to the next message and reset on send.
+
+- **Source** sends the selected HTML or SVG. The assistant can propose a new scene or replace one unique piece of code on a copy. With frame checks off, a message uses one API request.
+- **Model** sends technical metadata for the selected GLB, including its filename, names of components and up to twelve records per collection. The original model stays local. With frame checks enabled, a local copy is available to the draft and its appearance can be visible in shared frames. Code sent with **Source** may itself include filenames or embedded data.
+- **Check frames** lets the assistant run attached or proposed HTML in the local WebKit renderer and send up to two PNG frames or crops to OpenAI. Enable this only for code you are comfortable running. The assistant can make up to five requests per message, including follow-ups with earlier context and images.
+
+Project chat keeps the proposed scene and the frame numbers and regions used during review. Preview images and internal tool messages are transient. **Use source** saves a new file (an SVG edit keeps the SVG extension) and selects it. The original stays available. **Export** runs the selected file and writes a video.
+
+#### Chat history and recovery
+
+Small projects retain the previous format. Starting at 14 MiB, IVGobo can compress chat history using LZFSE. **Saved · v3** requires IVGobo 0.35.3 or later, including the MCP server. The file limit is 16 MiB and the decoded chat limit is 96 MiB. Compression depends on content. Before upgrading an existing v1/v2 file, IVGobo verifies a hidden sibling copy named `.ivgobo-<project ID>-v<version>-<revision>.backup`. To restore it, copy it to a fresh name ending in `.ivgobo`. The backup contains private project history.
+
+If the final reply cannot be saved, IVGobo attempts to write the latest exchange to a separate **Recovered Chat** project in the same folder. This does not save the full project or switch documents. Use **Recover…** after a save error to write the full unsaved state in another folder. Only close the project after the copy has been verified. Keep media with the recovered project. If the project exceeds the size limit, the fallback is readable JSON for manual extraction, not an openable project. If writing fails, keep the window open and choose another folder.
+
+### Local ES modules
+
+The renderer reads `Resources/Modules/registry.json` from its own build. This build includes [Three.js](https://github.com/mrdoob/three.js) for WebGL 2 or WebGPU and [Anime.js](https://github.com/juliangarnier/anime) for animation. Import `three` and `animejs` directly from a module script. Each exposes its own API. This bundle includes the Three.js WebGL entry, WebGPU modules, TSL and core, and the Anime.js ES bundle. The included Three.js add-ons are GLTFLoader, SVGLoader, OrbitControls, SkeletonUtils and BufferGeometryUtils. The runtime exposes module versions and import names through MCP and includes them in the assistant's environment. Local relative imports among registered JavaScript files are supported.
+
+#### SVG and frame output
+
+Open a self-contained `.svg` as an image. Scripts in the file do not run. Use a viewBox for scaling. For frame-driven animation or editable layers, inline SVG in HTML. Default output serializes the SVG root with its own styles and definitions. Use the optional snapshot API for styles from the surrounding page.
+
+The event's `detail.setOutput(surface)` selects a surface for one frame. Pass an SVG root, canvas, OffscreenCanvas or native layer. Without an explicit choice, capture uses the first canvas or SVG marked `data-ivgobo-output`, then the first canvas, then the first SVG. For composition, `await detail.svgCanvas(svgRoot)` returns a canvas at export size. Register asynchronous work with `detail.waitUntil(promise)` during the event.
+
+#### Vector composition and type
+
+The layer API leaves the live SVG available for further editing. Keep gradient, clip, mask and filter definitions inside the root.
+
+| Call or import | Result |
+|---|---|
+| `detail.svgSnapshot(root, options)` | Editable SVG clone. Use it directly as output, modify it, or serialize with XMLSerializer. |
+| `await detail.svgCanvas(root, options)` | Draw the SVG to a transparent canvas. Layer width and height can differ from export size for composition. |
+| `await detail.font(file, family, descriptors = {})` | Load a selected TTF or OTF into this document and return the loaded FontFace. Call once per face. |
+| `await detail.fontBytes(file)` | Read a selected project font into an ArrayBuffer. |
+| `await detail.fontURL(file)` | Get a local blob URL for the selected font, shared across frames of this job. |
+| `await detail.shapeText({fontFile, text})` | Shape one text run with HarfBuzz. Includes glyph positions, clusters and SVG outlines. |
+| `await detail.textPaths({text, font, size, ligatures})` | A shaped line of editable glyphs from local Core Text. Only text is required. |
+| `import {SVG} from "@svgdotjs/svg.js"` | SVG.js DOM manipulation and path geometry. Pass the root's `.node` to the layer API. |
+| `import {parse} from "opentype.js"` | Parse a supported font from an ArrayBuffer supplied by the scene. |
+| `import {SVGLoader} from "three/addons/loaders/SVGLoader.js"` | Parse SVG markup. Use each path's `toShapes()` for geometry, including holes. Check winding when extruding. |
+
+Both SVG calls accept optional `width` and `height` in pixels, defaulting to the export dimensions. Each axis can be 1–8192 pixels, with at most 16,777,216 pixels per layer. The final canvas must still match the requested output size.
+
+Set `styles: true` on an attached root to resolve SVG paint, typography, transforms and presentation styles. Pass `time` in seconds to sample CSS animations on that subtree. This enables style sampling automatically. A separate JavaScript animation clock or SMIL timeline needs its own author-controlled timing. The snapshot covers SVG presentation properties. It does not embed page fonts, external resources or arbitrary HTML layout.
+
+```js
+window.addEventListener("ivgobo:frame", ({detail}) => {
+    const root = document.querySelector("svg")
+    const frame = detail.svgSnapshot(root, {time: detail.time})
+    detail.setOutput(frame)
+})
+```
+
+For a project font, place a single TTF or OTF (up to 32 MiB) next to the scene, then select its name in the render job's `media` list. Use `await detail.textPaths({text, fontFile: "Title.otf", size: 96})` to shape outlines with that file. Choose either `fontFile` or an installed `font`. With MCP, `ivgobo_text_paths` takes `fontFile` directly. In Python use `font_file`. Fonts belong to the project folder. They are neither installed system-wide nor embedded in the project document. Preserve them with the project if redistribution is permitted. Check the resolved font on each glyph because missing characters may use fallback fonts.
+
+For editable 3D letters, the SVG paths can feed `SVGLoader` and `THREE.ExtrudeGeometry`. Preserve each glyph's baseline placement and account for the vertical axis when moving from SVG to 3D. The modules `three/addons/loaders/FontLoader.js` and `three/addons/geometries/TextGeometry.js` also accept the Three.js typeface workflow.
+
+For precise letter edits, shape once and keep the result in your scene. Use up to 1024 UTF-16 units per line, an installed PostScript name (default Helvetica) or a project font, integer size 1–4096 (default 100) and optional boolean `ligatures` (default true). The same operation is available through MCP as `ivgobo_text_paths` and Python as `Client.text_paths`. The Python guide shows how to save outlines as SVG.
+
+Each result includes width, ascent, descent, leading and glyphs. A glyph carries its ID, resolved font, UTF-16 index, advance, x and y relative to the line baseline, and SVG path data `d` relative to that origin. Positive y points down. Multiple characters can share one glyph. An empty path may represent spacing or a glyph without a vector outline. The renderer does not copy installed font files. Preserve the path data if the same font may be unavailable on another computer. Use fonts and outlines you have rights to use.
+
+##### Troika text in Three.js
+
+Use `troika-three-text` with Three.js WebGL. Text is drawn on a surface from a signed distance field. The mesh supports perspective, curvature, styling, outlines, wrapping, hit testing and changes to the text. For solid geometry with side faces, extrude outlines instead. Select each font in the job's `media`. Do asynchronous setup and updates within `detail.waitUntil`.
+
+```js
+import {Text, syncText} from 'troika-three-text'
+const label = new Text()
+scene.add(label)
+async function updateLabel(detail, value) {
+    label.font = await detail.fontURL('Display.ttf')
+    label.text = value
+    await syncText(label)
+    renderer.render(scene, camera)
+}
+```
+
+The IVGobo helper `syncText` also resolves when the mesh is already current. It rejects on a failed layout. The original `Text.sync(callback)` remains available. Font URLs are owned by the document and expire when the job ends. Keep them out of saved projects and let the renderer release them. Local blob and data URLs are supported. To use a second project font for missing characters, call `configureTextBuilder({defaultFontURL:await detail.fontURL('Fallback.ttf')})` before the first layout. Missing coverage reports a Unicode code point. Online fallback and external URLs are disabled. The layout engine inside Troika is independent of HarfBuzz.
+
+##### HarfBuzz runs
+
+Use `detail.shapeText` to obtain editable outlines from a specific project font. Each call shapes a single run in one direction and script. For a full line with automatic system fallback, use `detail.textPaths`. For custom paragraph layout, `bidi-js` can resolve embedding levels. Direct `import * as hb from 'harfbuzzjs'` exposes the bundled HarfBuzz WebAssembly bindings, including access to font metrics, axes and glyphs.
+
+```js
+const run = await detail.shapeText({
+    text: 'Arc', fontFile: 'Title.otf', size: 96,
+    script: 'Latn', language: 'en', features: ['kern=1', 'liga=1']
+})
+if (run.missingClusters.length) throw Error('Missing glyphs at ' + run.missingClusters.join(', '))
+for (const glyph of run.glyphs) {
+    ctx.save()
+    ctx.translate(baselineX + glyph.x, baselineY + glyph.y)
+    ctx.fill(new Path2D(glyph.d))
+    ctx.restore()
+}
+```
+
+Only `text` (1–1024 UTF-16 units, one line) and `fontFile` are required. Size defaults to 100, greater than zero and up to 4096. Optional `direction` is `auto`, `ltr`, `rtl`, `ttb` or `btt`. Supply a four-letter script tag, a language tag, OpenType `features` or `variations` such as `['wght=670']` on a variable font. Position and outline coordinates share the same scale, positive y down. Each glyph has `id`, `cluster` (UTF-16 source index), `x`, `y`, `xAdvance`, `yAdvance` and `d`. The run also reports total `xAdvance`, `yAdvance` and `missingClusters` for glyph ID zero. Multiple glyphs may share a cluster or appear in reverse source order. An empty outline can be a space or a glyph without monochrome contours.
+
+#### Physics and frame time
+
+The renderer advances from frame zero for both movies and individual PNGs. Use `detail.fixedSteps(hz)` when a solver needs an update frequency independent of the output frame rate. Each call describes the interval with integer ticks. The helper has no mutable state. An engine can also use its own timing.
+
+```js
+const plan = detail.fixedSteps(120)
+world.timestep = plan.dt
+for (const {tick, dt, time} of plan) {
+    world.step()
+}
+```
+
+- `hz` is a positive integer up to 1,000,000. The iterator is lazy. Frame zero has no steps. A slow simulation can also have later frames with no steps.
+- The completed tick count at frame `i` is `floor(i * hz / fps)`. The interval starts after `plan.start` and includes `plan.end`. The iterator visits `plan.count` ticks, giving a one-based tick number, fixed step duration `dt` and tick end time in seconds. Matter.js accepts `dt * 1000` in milliseconds.
+- `plan.alpha` is the fraction of one tick between the last completed tick and the requested time. If the sample falls between ticks, the scene can interpolate using states on either side. Keep state updates running on frames where `detail.capture` is false.
+- Matching times use the same tick count at different integer video rates. Keep initial conditions, seeds and inputs independent of the frame rate for reproducible motion. The helper does not guarantee identical results across solvers or devices.
+
+#### Optional simulation and layer bakes
+
+Scenes can cache independent work across project exports. These methods are available on the same `ivgobo:frame` detail object as `setOutput`. Return their promises through `detail.waitUntil`, or await them inside an async function passed to it.
+
+| Method | Producer output | Resolved value |
+|---|---|---|
+| `await detail.bake(id, options, producer)` | Finite numbers, strings, booleans, null, plain objects or arrays | A JSON copy for this frame |
+| `await detail.bakeBuffer(id, options, producer)` | ArrayBuffer, typed array or DataView | An independent ArrayBuffer containing exactly the selected bytes |
+| `await detail.bakeLayer(id, options, producer)` | Canvas, OffscreenCanvas, SVG root, Metal or RealityKit layer | A canvas with alpha, at output size by default |
+
+A producer is a zero-argument function that can be asynchronous. On a hit IVGobo skips the producer. Keep essential effects outside it. Initialize any expensive simulation or renderer lazily inside the producer if you also want to skip startup. Give each track a unique stable string ID. Call per-frame tracks once per frame starting at zero. Use stable inputs for the entire run. Frame index and timing already come from the host.
+
+Binary tracks can store packed positions, rotations, particle data, readbacks from WebGPU or snapshots created by a compatible physics engine. Use the original typed array constructor when reading the result. Store any format changes, solver settings and layout versions in the inputs of shared tracks. Only the visible byte range of a view is stored. Empty samples are supported and the length can vary between frames. The per-sample storage limit is 64 MiB. A larger sample disables storage for that track and the current computation remains available. Samples are lossless and use LZ4 when helpful.
+
+```js
+const snapshot = await detail.bakeBuffer("world", {inputs: {hz: 120}}, async () => {
+    world ??= await initializeWorld()
+    for (const step of detail.fixedSteps(120)) world.step()
+    return world.takeSnapshot()
+})
+if (detail.capture) {
+    const copy = RAPIER.World.restoreSnapshot(new Uint8Array(snapshot))
+    try { draw(copy) } finally { copy.free() }
+}
+```
+
+Here `initializeWorld` and `draw` belong to the scene. Initialize Rapier even on cache hits if using its snapshot reader. GPU data must be copied before unmapping a buffer. For mesh animation, a packed vertex array is enough to draw a new camera view without running the solver again.
+
+##### Reusing motion across resolutions
+
+Set `resolutionIndependent: true` on `bake` or `bakeBuffer` only when the result is independent of the output dimensions and aspect ratio. A simulation in world units can run at 960 × 540 and supply the same positions to a 3840 × 2160 export. The camera and rendering code can still use the actual output size. Keep the default for screen-space collisions, pixel-based layouts and resolution-dependent solvers. The frame rate, time samples and other dependencies must match. Cross-edit reuse requires the separate `shared` option.
+
+##### Caching a layer at its own size
+
+For `bakeLayer`, use `size: [width, height]` for a canvas or SVG at an explicit pixel size. Each dimension must be a positive integer up to 8192, with at most 16,777,216 pixels total. Supply a matching canvas or return an SVG root to rasterize at that size. Native Metal and RealityKit layers still use the output dimensions. Composite smaller layers into a full-size output yourself. Layer keys always include the output dimensions.
+
+Use `still: true` for time-independent content. The first request computes or restores one canvas, even if it occurs after frame zero. Later calls in the job with the same ID and descriptor return that same canvas. Treat it as a read-only source and draw changes on another surface. A still occupies one sample on disk and keeps one canvas in memory for the job. With disk storage off, it is still computed just once per job.
+
+```js
+const points = new Float32Array(await detail.bakeBuffer(
+    "positions", {resolutionIndependent: true, inputs: {seed, hz}}, simulate
+))
+const background = await detail.bakeLayer("background", {still: true}, paintBackground)
+const meter = await detail.bakeLayer("meter", {size: [468, 78]}, paintMeter)
+ctx.drawImage(background, 0, 0)
+drawPoints(ctx, points, detail.width, detail.height)
+ctx.drawImage(meter, 24, 24)
+```
+
+The producer functions, drawing context and settings in this fragment belong to the scene. Here `simulate` returns a Float32Array and `paintMeter` supplies a 468 × 78 canvas.
+
+##### Cache identity and storage
+
+* With `{}` or `{inputs: settings}`, editing the HTML invalidates the track. Use deterministic inputs, including random seeds when needed.
+* With `{shared: true, inputs: settings}`, reuse extends across edits and source variants in the same project folder. The key includes the producer's function source. Declare every external dependency in `inputs`, including the settings and revisions of helpers called from the producer. The host cannot infer closed-over variables. Use plain JSON with stable property order.
+* For a camera-independent simulation include the physics, solver version and seed. A background based on that simulation also depends on its motion inputs, camera, lighting, materials and rendering code. Keep a separately drawn title outside both producers. If a title casts shadows onto the background, changing it also changes that background's inputs.
+
+Cache keys include the installed module registry, WebKit and system versions, frame rate, local GLB file stamps, per-job parameters, selected media revisions, requested layers and, unless explicitly excluded for data, output dimensions. A stamp covers file identity, size and modification time. Supply an explicit asset revision for sources that can change without a new stamp. A shorter export can reuse a prefix or a selected range of a complete longer bake. Extending past the stored duration recomputes from zero to preserve simulation state.
+
+IVGobo stores private working data in `.ivgobo-bakes` inside the project folder. Up to 64 tracks can participate in a job. The folder has a 1 GiB budget with a 256 MiB free space reserve. A refresh counts only the growth of a replacement against the project budget. The old copy remains on disk until its replacement is ready, so the new file still needs temporary free disk space. Layer data uses lossless, 8-bit sRGB RGBA with LZ4 or literal storage. A failed or interrupted render does not publish its incomplete tracks. If storage is unavailable, rendering can continue without saving new samples. Keep private bakes out of published project sources. A standalone render outside project mode computes the values without persistent storage.
+
+Use `cache: "auto"` (default), `"off"` or `"refresh"` on single or batched MCP render calls. The Python client accepts the same option. For the project CLI, run `ivgobo --project render Scene.html Output.mp4 960 540 24 72` in the dedicated project folder. The window uses automatic mode and reports saved or reused samples after export. The first bake costs extra time and space. Inspect `metrics.bakes` to see which tracks paid off.
+
+For movies the worker passes native frames directly to the encoder and uses a local WebKit binary transfer for compatible canvas pixels. PNG remains available for still images and as a fallback. The frame clock keeps dispatching earlier steps when seeking a still. `detail.capture` indicates whether the host is capturing the current frame.
+
+#### 2D rendering, physics and WebGPU
+
+| Import | Runtime |
+|---|---|
+| `import { Application, Graphics } from "pixi.js"` | [PixiJS](https://pixijs.com/8.x/guides/getting-started/intro) browser bundle. Wait for application initialization before capture. |
+| `import Matter from "matter-js"` | [Matter.js](https://brm.io/matter-js/docs/classes/Engine.html) for 2D physics. Engine updates use milliseconds. |
+| `import RAPIER from "@dimforge/rapier2d-compat"` | [Rapier 2D](https://rapier.rs/) for planar bodies, joints, collision detection and world snapshots. Await `RAPIER.init()` once. |
+| `import RAPIER from "@dimforge/rapier3d-compat"` | [Rapier 3D](https://rapier.rs/docs/user_guides/javascript/getting_started_js/) with embedded WebAssembly. Await `RAPIER.init()` once before creating a world. The physics timestep uses seconds. |
+| `import * as THREE from "three/webgpu"` and `import * as TSL from "three/tsl"` | [WebGPURenderer](https://threejs.org/docs/pages/WebGPURenderer.html) and node materials. After initialization, check `renderer.backend.isWebGPUBackend` if WebGL fallback is unsuitable. |
+
+WebGPU depends on WebKit, the device and the available adapter. A scene can also use `navigator.gpu` and WGSL directly. Await any GPU readback the frame needs.
+
+#### Effects, procedural graphics and grading
+
+Use the imports in `ivgobo_environment.moduleImports` directly. All modules are local. The scene controls order, parameters, custom shader code and frame history.
+
+| Import path | Available modules |
+|---|---|
+| `three/addons/postprocessing/<name>.js` | EffectComposer, Pass, ShaderPass, RenderPass, MaskPass, OutputPass, UnrealBloomPass, BokehPass, AfterimagePass, LUTPass |
+| `three/addons/tsl/display/<name>.js` | BloomNode, DepthOfFieldNode, MotionBlur, AfterImageNode, GaussianBlurNode, Lut3DNode |
+| `three/addons/loaders/<name>.js` | LUTCubeLoader and LUT3dlLoader |
+| `pixi-filters` | PixiJS filter bundle with named exports such as OutlineFilter and GlowFilter |
+| `simplex-noise` | createNoise2D, createNoise3D, createNoise4D. Pass a seeded random function for repeatable motion. |
+
+Select an adjacent UTF-8 `.cube` or `.3dl` file in `media` (up to 64 MiB). `await detail.lut(file)` returns text. For a compatible 3D cube, `new LUTCubeLoader().parse(await detail.lut("Grade.cube")).texture3D` provides a texture. For 3DL use `LUT3dlLoader`. Choose the input color space and output transform to match the table. The host never applies a grade automatically.
+
+Advance history-dependent effects on warm-up frames as well as captured frames. For example, supply the frame interval to `composer.render(1 / detail.fps)` and avoid direct seeks when the current image depends on past frames. Inspect alpha after combining passes, since individual shaders can change transparency.
+
+#### Native layers on Mac
+
+Use `detail.setOutput(layer)` for native output. For composition in WebKit, `await layer.canvas()` transfers straight RGBA pixels through a one-use local URL. Use `await layer.canvas({transfer:"png"})` for the PNG route. Await one native request at a time within a frame. Each request accepts up to 2 MiB of JSON. Run only trusted scenes and shaders.
+
+##### Textures and geometry
+
+`await detail.texture(surface)` takes a snapshot and returns an opaque ID. Pass the ID to any number of Metal passes or RealityKit materials **within this frame**. A native layer uses a Metal texture copy, so a later render can reuse its output target without changing the snapshot. Canvas, OffscreenCanvas, SVG, images and 8-bit sRGB ImageData use a local binary upload. Project images and video frames returned by the media API work the same way. Wait for each transfer and include all the work in `detail.waitUntil`.
+
+For an unchanged input, `await detail.staticTexture(surface)` takes a read-only snapshot for the rest of the current render. Each call allocates a new ID. Store the ID outside the frame handler and initialize it on first use, since a range may begin at any frame. Changes to the original surface do not change the snapshot. Use `detail.texture` for live inputs.
+
+```js
+let logoID;
+async function draw(detail, logo, animated, source) {
+  logoID ??= await detail.staticTexture(logo);
+  const liveID = await detail.texture(animated);
+  detail.setOutput(detail.metal({source, textures:[logoID, liveID]}));
+}
+```
+
+Dynamic canvas inputs reuse a cleared staging canvas and up to two completed Metal buffers (64 MiB total payload). Canvas snapshots of at least 8 MiB travel in whole-row strips of up to 4 MiB. The renderer writes each strip into its final location and publishes the texture only after the last row. Caller-owned ImageData and mesh uploads stay in one request. macOS can reclaim unused dynamic texture contents between frames. Each upload still replaces every pixel and returns a fresh frame-local ID. With `profile:true`, `metrics.profile.web.texture_read_ms` measures canvas capture and `texture_send_ms` measures the upload round trip. The latter includes the native texture write. See `metrics.profile.native.texture_write_ms` and `texture_reuses` for native allocation/write time and reuse count.
+
+For the render worker, `metrics.workerPeakMiB` reports peak resident memory (RSS). The separate `metrics.workerPeakFootprintMiB` reports the peak physical footprint charged by macOS when available. The peaks may occur at different times. Neither value totals the viewer, WebKit subprocesses and the agent.
+
+Static snapshots share the input count and byte limits with live inputs on every frame. Their IDs expire with the scene. Do not serialize them into a project or bake. With `profile:true`, `metrics.profile.native.static_textures` and `static_texture_bytes` report retained inputs and their payload. The existing upload and GPU snapshot counters include the initial transfer.
+
+`await detail.realityMesh(meshOrGeometry, options)` transfers indexed or non-indexed Three.js triangle geometry outside the JSON layer request. The return value is a frame-local `mesh` ID. You can supply a BufferGeometry or a Mesh, including a mesh from a loaded GLB. For Mesh inputs update animation and scene matrices first. The snapshot includes current vertex positions after morphs and skinning. The default transform is world space. Use `{world:false}` for local coordinates. For maps with `flipY === false`, V is inverted automatically. Override with `{flipV:true}` or `{flipV:false}`. Static normals are transformed by the normal matrix. RealityKit generates normals for posed meshes.
+
+The whole triangle buffer uses one material per submitted model. Select individual meshes and supply materials, textures and lights separately. Resolve instances and material groups into separate meshes when needed. For a compressed GPU texture, render it to a canvas first. This bridge transfers geometry and poses. It does not import a scene graph or execute Swift from scene code.
+
+The input pool accepts 512 textures and meshes combined per frame, up to 64 MiB per upload or snapshot and 256 MiB total. Textures accept up to 8192 pixels per dimension, 16,777,216 pixels total. A mesh accepts up to 2 million vertices and 12 million indices within the byte limit. Use `profile:true` to inspect `metrics.profile.native`. It includes pass counts, RealityKit draws, texture and mesh uploads, bytes uploaded, GPU snapshots and peak input bytes. These are logical input sizes. They exclude intermediate textures, driver allocations and WebKit memory.
+
+##### Metal
+
+`detail.metal({source, entry, stage, values, textures})` creates a [Metal](https://developer.apple.com/documentation/metal) layer. Supply self-contained MSL up to 256 KiB per source. The host supplies `metal_stdlib`, the metal namespace and full-screen vertex stage. Omit preprocessor directives. The default entry is `render`. The optional read-only `constant float *p [[buffer(0)]]` contains width, height, seconds, frame index, fps and up to 1019 finite values, padded with zeros. Use individual float or half 2D textures and inline `constexpr sampler` objects. Inputs use straight RGBA with sRGB color values. Apply any required linearization in the shader.
+
+| Stage | Output | First read-only input |
+|---|---|---|
+| `fragment` (default) | Return straight RGBA. Pixel position is `float4 pos [[position]]`. | `[[texture(0)]]` |
+| `compute` | Write `texture2d<float, access::write> dst [[texture(0)]]`. One `uint2 xy [[thread_position_in_grid]]` per output pixel. | `[[texture(1)]]` |
+
+To combine operations, call `detail.metal({source, values, passes})`. Each pass has its own `stage`, `entry` and `textures`, with optional overrides for `source` and `values`. An input can be a snapshot ID or the zero-based number of any earlier pass. List inputs explicitly in shader binding order. Each pass clears its output to transparent black and runs at the export dimensions. The last pass becomes the layer. Intermediate results stay on the GPU and support `format:"rgba16float"` for values outside 0–1. The default and final format is `rgba8`.
+
+```js
+const map = await detail.texture(surface);
+const layer = detail.metal({source, passes:[
+  {stage:"compute", entry:"filter", textures:[map], format:"rgba16float"},
+  {entry:"combine", textures:[map, 0], values:[0.75]}
+]});
+detail.setOutput(layer);
+```
+
+A layer accepts up to 32 passes with eight input textures each. Intermediate storage is limited to 384 MiB. Outputs become eligible for reuse after their last reader. Compile and binding errors report the pass number. Only run trusted shaders.
+
+##### RealityKit
+
+`detail.reality({camera, background, lights, models, meshes})` uses [RealityRenderer](https://developer.apple.com/documentation/realitykit/realityrenderer) on macOS 15 or later. Positions are XYZ triples in meters. Colors are sRGB triples in 0–1.
+
+* Give the camera a `position` and `target`. Perspective uses `fov` in degrees (1–175). Set `orthographicHeight` to the full vertical span for orthographic projection. Optional clipping distances satisfy `0 < near < far`.
+* Each model has a `mesh`, optional `position`, positive XYZ `scale`, XYZW quaternion `rotation` and `parent` pointing to an earlier model by zero-based index. Child transforms are relative to their parent. Built-in meshes are box, sphere, cylinder, cone and plane. Supply custom `meshes` keyed by name using XYZ `positions`, flat triangle `indices`, optional XYZ `normals` and `uv` pairs with V increasing upward. Omit the dictionary to reuse it in the current job. Supplying it replaces the entire dictionary.
+* Models accept `color`, `metallic`, `roughness`, `doubleSided`, `opacity`, `opacityThreshold` and a base color texture ID in `texture`. `unlit:true` displays the base color independently of lighting. Specify `opacity:1` to enable blending with texture alpha at full strength.
+* Physically based materials support `pbr:true`, `specular`, `clearcoat`, `clearcoatRoughness`, `emissiveColor` and `emissiveIntensity`. Supplying a PBR field selects that path automatically. Map IDs go in `normalMap`, `metallicMap`, `roughnessMap` and `emissiveMap`. Color and emission use sRGB. Normal and scalar maps use linear samples. For glow defined entirely by a texture, omit the emission color. The default intensity is 1 when emission is supplied. Other material factors range from 0 to 1.
+* Lights take `position`, `intensity` and optional `color`. A `target` selects directional lighting, omission gives a point light. For a spotlight set `target`, `outerAngle` and optional `innerAngle` with `0 <= innerAngle < outerAngle < 90` degrees. Point and spot lights accept a positive `radius`. Each request supports up to 2048 models and 32 lights.
+
+#### Particle modules
+
+| Import | Available in this build |
+|---|---|
+| `import * as Q from "three.quarks"` | [three.quarks](https://github.com/Alchemist0823/three.quarks) with the installed Three.js WebGL renderer. Its simulation core is also available as `quarks.core`. |
+| `import Proton from "proton-engine"` | [Proton Engine](https://github.com/drawcall/Proton) browser distribution. `Proton` is also a named export. |
+| `import { tsParticles, loadFull } from "tsparticles"` | [tsParticles Full](https://github.com/tsparticles/tsparticles) browser bundle. `tsParticles` is also the default export. `await loadFull(tsParticles)` registers the included plugins. |
+
+The app supplies a frame clock. Libraries may also have their own playback clocks. For repeatable simulation, advance by the frame interval and control any random inputs in the scene. Asynchronous work can finish inside `detail.waitUntil(promise)`.
+
+The optional `detail.setOutput(canvas)` selects a canvas for the current frame, including an OffscreenCanvas. Its dimensions must match the requested export. WebKit can display a transferred HTML canvas one frame late. For tsParticles, the current rendering surface is `container.canvas.renderCanvas`. It can be selected directly or composited into another canvas. An application using multiple layers decides which surface is captured.
+
+#### Package registry
+
+The offline packer reads `modules/registry.json` (format 1). Each package declares a name, version, entry, a list of JS, MJS or WASM paths in `files`, optional import aliases in `aliases`, and optional license paths in `notices`. All paths are relative to the module directory. The build copies only listed files, replacing the file list in the packaged registry with a mapping of paths to SHA-256 digests. Verify publisher identity and package contents separately before building. The renderer verifies the files against the packaged registry and serves them from memory.
+
+A package can declare exact local companion versions in `requires`. The packer and renderer reject a missing or mismatched companion. For standalone browser scripts, `browserExports` lists the global names to expose on import. The first is also the default export. The renderer wraps verified bytes in memory and leaves the original distribution intact. The MCP environment reports these names. Package dependency metadata in the source manifest is checked when restoring an archive. Modules inside the tsParticles browser bundle have no separate import paths.
+
+On success, MCP status includes `loadedModules`, a mapping of package names to versions served to WebKit during the job, including dependencies and late imports. A request confirms delivery to WebKit. It does not identify individual JavaScript calls. Exports from the window retain the same data in the project's `clipModules`. Click the package icon next to the clip name to inspect versions. A warning indicates a missing or changed package. The source is left untouched. An empty map means no modules were served. Older documents and manually opened videos can have no record. A separate MCP export reports its own versions without changing the active clip.
+
+#### Offline builds and updates
+
+The [package manifest](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/modules/registry.json) pins the npm archive integrity and individual script, WASM and license hashes. Source distributions with the listed files build offline. To restore missing packages from the public npm registry, run `python3 -B packaging/fetch.py` explicitly from this directory. The helper uses Python 3 standard library modules and runs no package scripts. It refuses changes to existing pinned files. Building and running the app do not invoke this helper.
+
+Keep the local `modules/ivgobo/GLTFLoader.js` adapter with the application source. The restore helper verifies its digest. It cannot restore it from npm. Check the loader hooks, texture error reporting, worker configuration, default URLs and decoder notices at every Three.js update.
+
+Keep the local `modules/ivgobo/Troika.js` and `modules/ivgobo/HarfBuzz.js` adapters with the source. Before checking file digests the restore helper applies the offline font resolver and adds a shared WASM readiness promise to the harfbuzzjs entry. For concurrent dynamic imports, use `const hb = await import("harfbuzzjs")` and `await hb.ready`. On upgrade, review the font resolver, worker serialization, sync behavior, outlines, first-frame WASM loading and notices. The distributed bidi-js browser module is self-contained and uses no Node modules.
+
+When updating, review the new package, license, dependencies and import paths. Pin the reviewed archive SHA-512 and file SHA-256 values in the manifest, keeping each version in its own directory. Restore and build in a separate copy. Check actual imports, saved projects, playback, timed frames and export before replacing a working build. Keep the previous version available for rollback.
+
+The original MIT notices for [pixi-filters](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/modules/pixi-filters-6.1.5/LICENSE), [simplex-noise](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/modules/simplex-noise-4.0.3/LICENSE), [SVG.js](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/modules/svg.js-3.2.12/LICENSE.txt), [OpenType.js](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/modules/opentype.js-2.0.2/LICENSE), [tiny-inflate](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/modules/opentype.js-2.0.2/tiny-inflate-1.0.3-LICENSE.txt), [Three.js](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/modules/three-0.188.0/LICENSE), [Anime.js](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/modules/animejs-5.1.0/LICENSE.md), [three.quarks](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/modules/three.quarks-0.18.0/LICENSE), [quarks.core](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/modules/quarks.core-0.18.0/LICENSE), [Proton Engine](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/modules/proton-engine-7.1.5/LICENSE), [tsParticles](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/modules/tsparticles-4.6.0/LICENSE), [PixiJS](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/modules/pixi.js-8.24.0/LICENSE) and [Matter.js](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/modules/matter-js-0.20.0/LICENSE) are included alongside the modules in the application resources. The build also includes the Apache-2.0 licenses for [Rapier 2D](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/modules/rapier2d-compat-0.21.0/LICENSE) and [Rapier 3D](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/modules/rapier3d-compat-0.21.0/LICENSE) and [additional PixiJS notices](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/packaging/PixiJS-8.24.0-NOTICES.txt). Review the notices when updating the bundle.
+
+### Current limits
+
+- Projects up to 16 MiB. HTML or SVG up to 2 MiB for project rendering and 128 KiB for chat attachments.
+- Even video dimensions up to 8192 per axis and 16,777,216 pixels per frame. Integer rates of 1–240 fps.
+- Use inline scripts, registered modules and embedded assets. The renderer blocks network resources. The selected canvas must match the requested pixel dimensions.
+- The `ivgobo:frame` event on `window` supplies `detail.index`, `time` in seconds, `fps`, `width`, `height` and `waitUntil(promise)`. Frames advance in sequence, starting at zero.
+
+#### Input revisions and long sources
+
+For a long single-line source, call ivgobo_read with byte offset 0 and a limit of 4–131072 bytes. Continue with next_offset and revision while has_more is true. A page ends on a UTF-8 scalar boundary. Line-based reads remain available separately. Python exposes read_page and iter_source.
+
+ivgobo_models returns sha256 for a named model. Optional model_hashes on a render pins up to 32 GLB filenames to those digests, including during batch preflight. Without pins, preflight cannot predict dynamic loads. Check metrics.model_sha256 after rendering for the models actually loaded or verified. A batch refuses conflicting revisions of a given filename before publishing the conflicting output. Resume checks earlier completed steps. Bake files store model dependencies per render, so unrelated files in the directory do not invalidate a bake. Media checks use file identity, length and modification time.
+
+Publication requires exclusive rename on the destination volume. Fixed-size DXV3 exports check the total byte requirement. Keep the project file beside the movies for origin lookup after copying without extended attributes.
+
+#### Checking a finished movie
+
+Use ivgobo_frame with file and a zero-based presentation frame index for a local MP4, MOV or M4V. Python client.frame(file, frame) returns PNG bytes. Optional x, y, width and height select a native-pixel rectangle from the top left. The full response includes the presentation time and source dimensions. This reads the encoded movie directly. It does not run scene code. Use a smaller rectangle if the PNG exceeds 2 MiB. The built-in player decoder reads IVGobo DXV3 Normal movies. Other movies require a supported video track in AVFoundation. A container extension alone does not guarantee codec support.
+
+Project tools can send requested frames to OpenAI. A tool image is included in its next request. Later requests retain its text metadata and omit the image. Reported tokens cover completed responses with API usage data. Cached input and reasoning are subsets of input and output. Changing the active key stops the current chat turn and revokes project mode.
+
+## Python and batch reference
+
+[Python API and MCP batches](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/python/README.md)
+
+The client uses the Python 3.9+ standard library. Add the directory containing
+`ivgobo.py` to `PYTHONPATH`. For a source build, use the repository's `python`
+directory. For an installed app, use `IVGobo.app/Contents/Resources`.
+
+The client finds the matching executable automatically. To select another
+build, pass `engine="/path/to/IVGobo.app/Contents/Helpers/ivgobo"` to `Client`.
+
+A batch runs the same tools as individual MCP requests. Use a dedicated
+project folder and keep the connection open until rendering finishes.
+
+### Read the workflow comparison
+
+```python
+from ivgobo import Client
+
+with Client() as client:
+    print(client.environment(guide="iveditor")["markdown"])
+```
+
+This optional `ivgobo_environment` request reads only the installed comparison. It works without creating or choosing a document. Calling `client.environment()` without arguments retains the automatic project behavior below.
+
+### Automatic projects
+
+Use `Client()` in the task directory or pass the absolute source folder to
+`Client(folder)`. The client stays in that folder. Discovery and listing leave
+the folder untouched. The first environment check, source edit, render or batch
+start opens the only project there or creates a file named after the folder.
+A preflight in an empty folder reserves a name in memory for this connection.
+When several projects exist, select one by filename.
+
+```python
+from ivgobo import Client
+
+with Client() as app:
+    files = app.manage_project("list")["files"]
+    info = app.manage_project() if len(files) < 2 else app.manage_project("open", file="Shot.ivgobo")
+    print(info["project"]["file"], info["autosave"])
+    # Create sources and render here. Wait for completion before switching.
+    app.manage_project("save")
+```
+
+After binding, `client.manage_project("status")` reports the viewer separately. Document `state="open"` can coexist with `window="pending"`, `"other"` or `"unconfirmed"`. Only `window="opened"` confirms the viewer matches. Checking status never switches the viewer.
+
+`manage_project()` defaults to `ensure` without a filename. For a specific filename use `manage_project("open", file="Shot.ivgobo")` or `manage_project("create", file="Shot.ivgobo")`. When launching directly with a document
+path, call it to enable automatic saving. Use `status` to inspect the current
+document, `create` with a new `file` to start another, or `close` to save and
+release the current one. Closing the Python connection alone leaves the document
+open for review. `save` accepts optional `source` and `clip` filenames in this
+folder. If a user changed the selection concurrently, check `project_warning`
+and the current document before continuing. A failed selection update leaves
+the exported files available.
+
+#### Optional viewer updates
+
+For work outside IVGobo, a client with an open project can call
+`ivgobo_project` with `operation="activity"`. These messages are transient.
+They do not edit the document, schedule work or confirm a render. The viewer
+labels them as reported by the agent. Use one ID for the life of a task.
+
+```python
+note = client.activity("review", percent=0)
+# Send an update when the corresponding work has been done.
+client.activity("review", activity_id=note["activity_id"], percent=50)
+client.activity("review", "done", activity_id=note["activity_id"])
+```
+
+Kinds are `assets`, `analysis`, `scene`, `review`, `timing`, `alpha`,
+`validation`, `delivery` and `other`. Only `running` accepts a percentage
+(0–99). End with `done`, `failed` or `cancelled`. If the viewer misses a
+message, rendering and file operations continue independently.
+
+### Native layers
+
+Use the same scene code as the built-in assistant. The `graphics` entry from
+`client.call("environment")` describes Metal fragment and compute passes,
+texture inputs and RealityKit models. Use `client.render` for a frame or a
+movie. Live textures and imported geometry use frame-local handles. For a
+fixed texture, call `await detail.staticTexture(surface)` once and store its ID
+in the scene for this render. Use `detail.texture` for changing surfaces.
+They do not need to travel through the Python API.
+
+### Compressed GLB models
+
+`client.models(file="Subject.glb")` returns a local `url`, the model's `compression`
+report and paged `images`. Meshopt, Draco and KTX2/Basis decode locally in
+the scene. Pass the URL to `GLTFLoader.loadAsync` from
+`three/addons/loaders/GLTFLoader.js`. An optional `loader.setRenderer(renderer)`
+selects a GPU texture format after renderer initialization. Inspect a rendered
+frame to confirm decoding. Metadata alone cannot verify compressed payloads.
+
+### Vector outlines
+
+`Client.text_paths` uses the same local shaping engine as `ivgobo_text_paths` and
+`detail.textPaths`. Use it directly before a batch to edit individual curves,
+combine paths or build a self-contained SVG. The call creates no file.
+
+```python
+from ivgobo import Client
+
+with Client(project_folder) as app:
+    line = app.text_paths("Arc", font="Helvetica-Bold", size=96)
+    paths = [
+        f'<path transform="translate({g["x"]} {g["y"]})" d="{g["d"]}"/>'
+        for g in line["glyphs"] if g["d"]
+    ]
+    height = line["ascent"] + line["descent"]
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" '
+           f'viewBox="-8 {-line["ascent"]-8} {line["width"]+16} {height+16}">'
+           + "".join(paths) + "</svg>")
+    app.create("Arc.svg", svg)
+```
+
+Pass a single line up to 1024 UTF-16 units. Defaults are Helvetica, size 100 and
+`ligatures=True`. Use an installed PostScript name or a single project font with
+`app.text_paths("Arc", font_file="Title.otf", size=96)`. The MCP argument
+is `fontFile`. Use one font selector at a time. Glyphs
+report the resolved font, ID, UTF-16 index, advance and origin relative to the
+line baseline, with positive y downward. A glyph can cover several characters.
+An empty path preserves spacing for spaces and glyphs with no vector outline.
+The typographic width excludes ink overhangs. Allow extra padding where needed.
+
+### Render part of a scene
+
+Use `start_frame` with `frames` for single jobs and batch renders. The start is zero-based and the length counts only frames written to the movie. Here the output contains frames 60 through 107, starts at presentation time zero, and lasts two seconds. The source time of the first frame is 2.5 seconds.
+
+```python
+from ivgobo import Client, step
+
+with Client(project_folder) as app:
+    part = step("part", "render", file="Scene.html", output="Excerpt.mp4",
+                width=1920, height=1080, fps=24, start_frame=60, frames=48)
+    plan = app.preflight([part])
+    key = plan["run_id"]
+    app.start([part], run_id=key, expected_revision=plan["revision"])
+    report = app.wait(key, timeout=300)
+    if report["state"] == "done":
+        receipt = app.result(key, "part")
+        print(receipt["start_frame"], receipt["frames_written"], receipt["metrics"])
+```
+
+`start_frame + frames` must not exceed 1,000,000. Do not pass `start_frame` for a single PNG. Batch references may use a prior movie's `start_frame`. Progress uses the source timeline through the last requested frame and may jump on a direct start. `metrics.warmupFrames` counts preceding simulation frames in the successful attempt. `metrics.replayedAfterMiss` indicates that a direct seek needed a fresh sequential run. For the optional scene declaration `window.ivgoboSeek = true`, every frame must be independent or recover its full state from project bakes. Without the declaration the host advances from zero, with capture disabled before the interval.
+
+### Agent rendering
+
+A direct MP4 export with an explicit average H.264 target needs no intermediate movie.
+
+```python
+import time
+from ivgobo import Client
+
+with Client(project) as app:
+    job = app.render("Scene.html", width=1920, height=1280, fps=50,
+                     frames=3000, mbps=20, profile=True)
+    while job["state"] in ("running", "stopping"):
+        print(job["stage"], job["frames_done"], job["frames_total"], job["percent"])
+        time.sleep(0.25)
+        job = app.job(job["job"])
+    if job["state"] == "done":
+        print(job["output"], job["target_mbps"], job.get("actual_mbps"))
+```
+
+Pass a positive average `mbps` (decimal megabits per second, rounded to whole bits, at most 2147.483647 Mbps) only for H.264 or HEVC. A missing value selects automatic mode. The project preference is available as `environment()["project"]["settings"].get("mbps")` when a document with settings is open. Pass it explicitly to use it. The measured `actual_mbps` is calculated from the video sample bytes and duration, excluding container overhead. It can differ from the target. Read `outputs` for per-file results on split or layered jobs.
+
+Single and batch status count each requested source frame once after writing all its layers. `frames_total` excludes gaps and warmup. The percentage remains below 100 until success. A batch reports these fields for its active render and stores completed results on each step. The earlier `frame_progress` and `frame_total` still follow absolute scene time. A replay can reset an attempt. Check `seek_mode`, `warmup_reason`, `warmup_done` and `warmup_frames` to diagnose the actual path, including single PNG requests.
+
+With profiling enabled, `metrics.encoder` separates writer setup, readiness waits, pixel preparation, submission, finalization and verification in milliseconds. `metrics.profile.web` reports browser event time including asynchronous scene work (`scene_ms`) and in-page extraction and transfer (`output_ms`). These are wall-clock breakdowns inside existing stages and should not be added to total render time. GPU work may overlap them.
+
+The same profile includes `process_ms` for the worker process as seen by the coordinator,
+`worker_ms` for the measured work inside it and `startup` with `before_web_ms`,
+`web_init_ms`, `web_load_ms` and `seek_ms`. Inside `web`, `rgba_read_ms`
+covers pixel readback, `rgba_send_ms` includes the local handoff and response,
+and `png_encode_ms` covers in-page PNG encoding. For native layers,
+`native.device_first_bytes`, `device_peak_frame_bytes` and `device_last_bytes`
+sample Metal allocations at frame boundaries. These samples can miss temporary peaks.
+RealityKit reports `material_maps_created`, `material_maps_reused` and
+`material_map_payload_bytes` for the reusable map pool.
+
+The same render options work in `Client.render`, batch render steps and
+`ivgobo_render`. `ivgobo_environment` describes the scene interfaces in
+`agentRender`. Old scenes can keep using the frame clock without any changes.
+
+#### Multiple intervals and diagnosis
+
+```python
+from ivgobo import Client, step
+
+with Client(project_folder) as app:
+    shot = step("shot", "render", file="Scene.html", width=960, height=540,
+                fps=24, output="Cuts.mp4", profile=True,
+                ranges=[{"start_frame": 0, "frames": 24},
+                        {"start_frame": 336, "frames": 24},
+                        {"start_frame": 624, "frames": 48}])
+    plan = app.preflight([shot])
+    key = plan["run_id"]
+    app.start([shot], run_id=key, expected_revision=plan["revision"])
+    if app.wait(key, timeout=300)["state"] == "done":
+        result = app.result(key, "shot")
+        print(result["metrics"]["profile"]["slowest"])
+        print(app.origin(result["output"], frame=48))  # Scene frame 624
+```
+
+Supply 1–64 ordered, disjoint `ranges` in place of `frame`, `frames` and
+`start_frame` at the top level. Each entry contains exactly a zero-based
+start and a positive frame count. The exclusive end is at most 1,000,000.
+A length of one selects a single movie frame. One scene instance advances
+through gaps with `detail.capture === false` so simulations keep their state.
+An initial seek can still trigger the cold replay described above. The
+default is one continuous output with consecutive timestamps from zero.
+`split=True` writes each part with its own zero-based output clock, e.g.
+`Cuts.mp4`, `Cuts-part2.mp4`. The main `frames_written` is the sum across
+ranges. `outputs` lists individual files, counts and one-based parts for
+multi-range or layered renders. The original `output` is the first main file.
+
+With `profile=True`, `metrics.profile` gives setup, warmup, gaps, selected
+capture, append and finish times in milliseconds. `slowest` ranks up to
+ten source frames by capture plus write time, including unselected steps.
+Capture includes scene work and transfer. Write includes encoder submission
+and backpressure. Finalization is reported separately. `models` measures
+local GLB reads, bytes and load/validation time within these stages. It does
+not measure GPU or JavaScript parsing time separately. `media` counts image
+and video frames, raw input bytes and native sRGB preparation time within
+capture. The profile covers
+the successful worker attempt. Use `elapsed_ms` for end-to-end batch timing.
+
+#### Recovering after a disconnect
+
+With IVGobo 0.35.5 or newer, the Python client sets `last_job_id` before sending a single render. You can also pass a fresh lowercase UUID as `job`. Reopen the same project in the same folder, use `app.recent_jobs()` or `app.recent_runs()`, then check `app.job(job)` or `app.status(run_id, details=True)`. For MCP use `ivgobo_status` with `job` set to `recent` or `ivgobo_run` with `operation` set to `list`.
+
+A recovered single job has a compact receipt without live profiling. On `interrupted`, inspect `expected_files` before deciding whether to start a new job. Single renders cannot resume mid-frame. Keep the hidden job folders for reconnection. Restoring a job ID never authorizes a duplicate render.
+
+On a moved project or a different build, a batch can report `history` with `read_only` set. Check `recorded_state` and the availability and verification of individual outputs. The old status alone does not confirm current files. Older journals without a project identity are readable only at their original location when ownership can be established.
+
+#### Reconnecting to an output
+
+`app.origin("Cuts.mp4", frame=48)` or `ivgobo_origin` returns the original
+source filename and SHA-256, absolute source frame and seconds, spans, frame
+rate, dimensions, output format, alpha capability and served module versions.
+Omit `frame` to query the map alone. `source_state` is `match`, `changed` or
+`unavailable` for the named source in this folder. This check covers source
+bytes only. The optional `inputs_sha256` identifies the parameter, media
+revision and layer selection. Keep the job arguments to reproduce these.
+
+This local hint is a macOS extended attribute. It follows a local rename.
+Check `origin_saved` on export and `known` on lookup. A missing attribute,
+a different file size or a changed modification time can invalidate the map.
+Copies, transfers and other filesystems may drop attributes. From 0.31, saving
+the project also retains up to 64 recent primary movies with valid origin
+attributes, including individual render steps in a batch. Open the copied
+project with the original movie names. If the attribute is missing or stale,
+lookup checks file size and streams the movie to verify its SHA-256 digest.
+This can take time on large files. Earlier projects without records still
+require the attributes. Treat imported
+metadata as untrusted. No source text or parameter values are attached.
+
+#### Finding project media
+
+`app.media()` and `ivgobo_media` without a filename return one page of up to
+512 candidates by extension. Each entry in `items` has a `file` and a `kind`.
+In IVGobo 0.30 and later, check `has_more` even when the page is full.
+When true, pass `next_offset` as the next request's `offset`. The final page
+omits `next_offset`. An offset past the last file returns an empty final page.
+
+Use `app.media(offset=0, limit=32)` for a small page. Both arguments are
+optional integers. The offset counts eligible files in filename order
+(0–2147483647, default 0). The limit sets the page size (1–512, default 512).
+Omit both arguments when requesting a named file or analyzing audio.
+
+`iter_media()` fetches each page on demand. For example, find a matching
+video locally and pass only its name to an agent.
+
+```python
+from ivgobo import Client
+
+with Client() as app:
+    match = next((item["file"] for item in app.iter_media(limit=64)
+                  if item["kind"] == "video" and item["file"].startswith("Plate")), None)
+    print(match)
+```
+
+The folder is read again for each page. Restart from offset zero after a
+rename, addition or removal. With older servers, `app.media()` still returns
+the original `items` response, which can be incomplete. Explicit paging and
+`iter_media()` raise `ivgobo.Error` if the server lacks paging support or
+returns an invalid continuation. Discard partial results on failure.
+
+#### Per-job data, inputs and layers
+
+`params` is an optional JSON object. Its contents, including a literal
+`$ref`, reach `detail.params` as data on each frame. The scene chooses how
+to use them. Different parameters, selected media revisions or requested
+layers separate bake keys, including shared bakes. Batch journals include
+the original arguments. Keep secrets out of them.
+
+`app.media("Plate.mov")` reports a revision based on file identity, size
+and modification time. Select up to 32 visible regular files directly
+inside the project with the render argument `media`. Links and paths are
+rejected. The scene can read only the listed media. An earlier batch step
+can produce a named media input. GLB models use the existing model API.
+
+```python
+shot = step("composite", "render", file="Composite.html", width=1280,
+            height=720, fps=24, frames=96, format="prores4444",
+            media=["Plate.mov", "Mark.png", "Cue.wav"],
+            params={"mark": {"x": 36, "y": 48}}, layers=["ink"],
+            output="Composite.mov")
+```
+
+An HTML scene can use these calls inside a promise passed to `detail.waitUntil`.
+
+```js
+const [plate, mark, cue] = await Promise.all([
+    detail.videoFrame("Plate.mov", detail.time),
+    detail.image("Mark.png"),
+    detail.audio("Cue.wav", {time: detail.time, samples: 2048, bands: 32})
+])
+const {x, y} = detail.params.mark
+ctx.drawImage(plate, 0, 0)
+ink.clearRect(0, 0, detail.width, detail.height)
+ink.globalAlpha = Math.min(1, cue.peak)
+ink.drawImage(mark, x, y)
+ctx.drawImage(ink.canvas, 0, 0)
+detail.setLayer("ink", ink.canvas)
+detail.setOutput(ctx.canvas)
+```
+
+* Select project fonts and color tables by filename in `media`, such as
+  `media=["Title.otf", "Grade.cube"]`. With that grant an HTML scene can use
+  `await detail.font("Title.otf", "Title")` for Canvas, `await detail.fontBytes("Title.otf")`
+  for an ArrayBuffer or `await detail.textPaths({text:"Arc",fontFile:"Title.otf"})`
+  for contours. The TTF or OTF file stays in the project folder. The limit is
+  32 MiB per face. `await detail.lut("Grade.cube")` reads UTF-8 text from a
+  selected .cube or .3dl file up to 64 MiB. Import LUTCubeLoader or LUT3dlLoader
+  from `three/addons/loaders/` with the corresponding .js filename.
+* For Troika text in Three.js WebGL, select a TTF or OTF in `media`, import
+  `{Text, syncText}` from `troika-three-text`, set `mesh.font = await detail.fontURL(file)`
+  and call `await syncText(mesh)` before rendering. No online font fallback.
+  For one shaped run, `await detail.shapeText({text:"Arc",fontFile:"Title.otf",
+  features:["kern=1"]})` returns HarfBuzz outlines and per-glyph positions.
+  Check `missingClusters` for missing glyphs. Use `detail.waitUntil` for async work.
+  Direct `harfbuzzjs` and `bidi-js` imports are also available.
+* Image and video calls return canvases. Supported extensions are JPEG,
+  JPG, PNG, HEIC, TIF, TIFF, MOV, MP4 and M4V. Decoding depends on the
+  local ImageIO and AVFoundation codecs. Request seconds on the source
+  timeline, including for variable frame rate. `sourceTime` reports the
+  actual frame timestamp. The default time is `detail.time`. Reuse a still
+  in scene code if needed. Await requests in groups of at most eight.
+* Use a separate WAV, AIF, AIFF, M4A, MP3 or CAF for analysis. Scene time
+  is in seconds. In Python use `app.media("Cue.wav", time_ms=2000, samples=2048, bands=32)`.
+  Windows start at the nearest sample. Power-of-two lengths range from
+  256 to 16384. `peak` and `rms` cover available samples across channels.
+  The spectrum uses a Hann window, zero padding at the end, a mono average
+  and 1–128 equal bands up to Nyquist. Each value is the largest bin
+  amplitude in that band. `band_hz` gives the width. Analysis is independent of the soundtrack. Add `audio` to include sound.
+* Request up to four distinct layer names, 1–32 ASCII letters, digits,
+  underscores or hyphens. Provide each requested surface exactly once per
+  captured frame at output size. `detail.requestedLayers` lists the names.
+  Use a canvas, SVG root or native layer. Each additional file follows
+  the main format, clock and dimensions, e.g. `Composite-layer-ink.mov`.
+  PNG and ProRes 4444 preserve alpha. H.264, HEVC and DXV3 DXT1 are opaque.
+  A missing layer fails the job. Preflight checks the full set of names.
+* One job can produce up to 64 files including parts and layers. The
+  serialized options for ranges, split, params, layers, media and profile
+  together must fit in 48 KiB.
+
+### Sending a series
+
+The following expects an existing `Scene.html` at the requested dimensions. Each
+call uses the client’s one local MCP process. Creating or launching IVGobo from
+a different application never redirects this process to another project.
+
+```python
+from ivgobo import Client, ref, step
+
+steps = [
+    step("source", "read", file="Scene.html", line=1, count=1),
+    step("check", "render", file=ref("source"), frame=12,
+         width=640, height=360, fps=25),
+    step("film", "render", file=ref("source"), frames=50,
+         width=640, height=360, fps=25, format="prores4444",
+         output="Overlay.mov", depends_on=["check"]),
+]
+
+with Client("/absolute/path/Shot.ivgobo") as app:
+    plan = app.preflight(steps, run_id="shot-01")
+    app.start(steps, run_id=plan["run_id"], expected_revision=plan["revision"])
+    report = app.wait("shot-01", timeout=300, progress=print)
+    if report["state"] == "done":
+        png = app.image("shot-01", "check", x=64, y=40, width=256, height=160)
+        print(app.result("shot-01", "film"))
+```
+
+For short runs, `app.execute(steps, run_id="shot-02", details=True)` sends one
+request and waits up to 3000 ms. If still running, use `app.wait("shot-02")`.
+Choose unused destinations for a new run. When reconnecting after a lost
+response, query the original ID with `app.status("shot-01")`. Repeating the same
+submission with that ID retrieves the existing run. To continue unfinished
+steps, call `app.resume("shot-01")` and then `app.wait("shot-01")`.
+
+### Protocol
+
+Use `tools/call` with name `ivgobo_execute` and an arguments object such as
+
+```json
+{
+  "run_id": "review-01",
+  "on_error": "continue",
+  "details": true,
+  "steps": [
+    {"id":"src","name":"ivgobo_read","arguments":{"file":"Scene.html","count":1}},
+    {"id":"preview","name":"ivgobo_render","arguments":{
+      "file":{"$ref":"src.file"},"frame":0,"width":640,"height":360,"fps":25
+    }}
+  ]
+}
+```
+
+* IDs contain 1–64 ASCII letters, digits, underscores or hyphens. A missing
+  run ID is generated by the server or by the Python client (`last_run_id`).
+  Supply your own ID before sending work if the connection might drop.
+* Use `ivgobo_create`, `ivgobo_patch`, `ivgobo_read` and `ivgobo_render` with
+  their ordinary arguments. Reference a previous field with `{"$ref":"id.field"}`
+  instead of a top-level argument. Supported fields include `file` (new source
+  for patch), `source` (original for patch), `html` and `line` for read, and
+  `output`, dimensions, frame settings including `start_frame` and movie format for render.
+  A reference adds a dependency. Add other prior IDs in `depends_on`.
+* Render accepts an optional plain `output` filename. Defaults are
+  `run_id-step_id.ext`. Use `frame` for PNG or `frames` or `ranges` for movies.
+  Movies use `h264` (MP4), `hevc10` (MP4, default with underlay), `prores4444` (MOV with alpha) or `dxv3`
+  (MOV, DXT1, no alpha, width divisible by 16). Movies need even dimensions.
+  Use `format="webp"` for a silent looping WebP with alpha or a still with `frames=1`.
+  For example, `app.render("Scene.html", width=1280, height=720, fps=24, frames=96, format="webp")`.
+  Use even dimensions. Color is 8-bit sRGB with lossy compression at quality 86.
+  Omit audio, underlay and mbps. Batch outputs use the `.webp` extension.
+  Existing destinations are never replaced.
+* On single and batched renders, `cache="auto"` reuses complete project bakes,
+  `cache="refresh"` recomputes and saves them, and `cache="off"` bypasses storage.
+  Scenes can opt in with `detail.bake`, `detail.bakeBuffer` and `detail.bakeLayer`.
+  A simulation using `resolutionIndependent: true` can reuse world-space data
+  across different output sizes at the same fps. Layer options include
+  `size: [width, height]` and `still: true`. A still counts as one sample.
+  These options belong to the HTML scene. Render arguments are unchanged.
+  A completed render receipt includes `metrics.bakes` with per-track hits,
+  computed and saved samples, payload bytes and any storage notice.
+  Opt-in tracks also report `resolutionIndependent` or `still` when enabled. Use
+  `metrics.transfers`, `captureMs`, `outputMs` and `workerPeakMiB` to compare
+  runs. Memory covers the renderer process, excluding separate WebKit processes.
+  Use a fresh run ID and a fresh output name to request a new measurement.
+* `preflight: true` on execute simulates the entire series without writing or
+  rendering. It checks names, inputs, literal edits, references and dimensions.
+  Reuse the same steps, run ID and error policy with the returned revision as
+  `expected_revision`. The revision covers the build version, project binding,
+  request and referenced HTML/SVG bytes. GLB assets and system resources can
+  still change. Runtime errors are reported at the step that encountered them.
+* `wait_ms` on execute ranges from 0 to 10000. For asynchronous work, use
+  `ivgobo_run` with `operation: "start"` and the same submission arguments,
+  omitting `wait_ms` and `preflight`. Subsequent calls use `operation` and
+  `run_id`. Poll `status` for counts, elapsed milliseconds, current step and
+  available frame progress. Frame progress counts simulation steps, including
+  the replay needed to reach a still frame. Use `details: true` for receipts.
+  `frames_written` counts output frames. A worker receipt reports the encoder
+  format and codec tag. It does not independently decode the movie.
+* `pause` finishes the current step. `cancel` stops the active renderer.
+  Closing stdin pauses the run and stops an active render. Poll until stopped.
+  A new connection to the same project and build can `resume` paused,
+  cancelled, interrupted or failed runs. Completed steps are retained. One
+  batch can run per project folder. Send live controls through the owning client.
+* After a process exit, check `status(run_id, details=True)` and call
+  `resume(run_id)` on the same build, then `wait(run_id)`. A step in
+  `publishing` has already produced its files. They become visible one at
+  a time, main output last. Keep the project and hidden staging folder
+  intact. Resume checks each file's device, inode, size and modification
+  time, then moves the remaining files without replacing existing names.
+  Wait for `done` before consuming the whole set. A name conflict or a
+  changed file stops publication. Restore the original inputs and resolve
+  conflicts before resuming. After a disk error, free space first.
+  Steps interrupted before this checkpoint restart from the beginning.
+* `on_error` defaults to `stop`. Choose `continue` to skip failed dependencies
+  and run independent steps. A failed run includes `failed_step` and `detail`.
+  On submission errors the Python client raises `ivgobo.Error`. A running
+  batch can finish in state `failed`. Inspect its report. A wait timeout
+  raises `TimeoutError` and leaves the connection open until its context exits.
+* `result` takes a `step` ID for one completed receipt or read text.
+  `image` takes a PNG step ID with optional `x, y, width, height` in pixels
+  from the top left. The Python method returns PNG bytes. Source text and
+  images are omitted from routine status replies.
+* Limits are 256 steps, 4 MiB per MCP request, 2 MiB per source, 128 KiB per
+  read, 64 MiB of combined source and read data and 2 MiB per returned PNG.
+  The private `.ivgobo-runs` directory stores requests (including submitted
+  source text) and step receipts beside the project. Keep it private. No
+  chat history or API key is fetched for the journal. A completed status is
+  historical. Replaying a submission checks source digests and file stamps.
+  A hard stop before checkpointing can leave an untracked hidden staging
+  directory. The server leaves unconfirmed files alone. Inspect them
+  before recovering space. Single jobs do not have batch checkpoints.
+
+The Python API also exposes `environment`, `list_sources`, `models`, `read`,
+`create`, `patch`, `render`, `job`, `cancel_job` and generic `call(name, **args)`.
+Single render jobs use the connection-local job ID. Keep the same client
+for individual status and cancellation requests.
+
+### Precision and sound
+
+```python
+info = client.media("Interview.mp4")
+job = client.render("Overlay.html", width=1080, height=1920, fps=25, frames=250,
+    media=["Interview.mp4", "Effects.wav"], underlay="Interview.mp4",
+    format="hevc10", mbps=24, audio=[
+        {"file": "Interview.mp4", "track": 0},
+        {"file": "Effects.wav", "gain": 0.5, "offset": 0.2}
+    ])
+print(job["expected_files"])
+```
+
+The first planned file is primary. Poll the job and wait for `done` and `output_ready`. Compact batch starts give `expected_outputs` keyed by step ID. Detailed render steps include their output, additional files and readiness.
+
+For native compositing render only the transparent graphics. Clear each frame. The video travels directly to Metal on its absolute frame clock. The source must be one unrotated, progressive, standard-range AVC or HEVC 4:2:0 track in SDR BT.709, 8 or 10 bits, starting at zero, matching the exact dimensions and integer fps. HDR, unknown formats and other unsupported layouts fail rather than silently converting. The main output is a newly compressed HEVC Main 10 MP4. Encoding is lossy. Separate graphic layers do not include the base video. A graphics-only HEVC export cannot recover precision absent from the original web surface.
+
+`detail.videoFrame` provides an 8-bit sRGB canvas. Higher or unknown depth and HDR require explicit `allow_8bit=True` for this path, including PNG preview. Use only when a lower precision conversion is acceptable. The native underlay is independent of the web rendering API.
+
+Sound is optional on H.264, HEVC and ProRes. List every file in `media`. Up to 16 entries use zero-based audio track indices, linear gain 0–4 (default 1), and signed offsets in seconds. A positive offset delays the source. A negative value skips its beginning. A single AAC track from zero at normal gain fitting a continuous output can pass through without re-encoding. Edits and mixes use 48 kHz stereo AAC. Allow headroom as the mixer does not normalize peaks. Ranges and split files use the scene clock. A part with no overlapping audio fails. Sound is attached to primary movies only. Keep the render arguments for re-export. Reopening a project restores the selected movie and video settings, not a new audio mix request.
