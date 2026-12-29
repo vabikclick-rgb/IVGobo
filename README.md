@@ -10,6 +10,24 @@ Ask your AI agent to animate a title, build a 3D product shot or create graphics
 
 > **Pre-release** · The source is ready to build on Apple silicon. The first downloadable release is in preparation.
 
+## Why IVGobo
+
+**Give your agent the whole shot.** Through MCP, your agent can open a project, inspect a 3D model, choose an animation clip, render a few frames and deliver the finished video. Come back later and ask for a different camera move. The scene code and project stay on your Mac.
+
+**Start with a tested set of graphics libraries.** We selected and tested 20 bundled packages for motion design, 3D, physics, particles and typography. Your agent can discover the installed versions, use the libraries directly and combine them freely. A single shot can pair a Three.js model with a Rapier simulation, three.quarks particles and a custom Metal effect.
+
+**Render only the parts you need.** Ask for three moments from a long shot in one batch. [Bake a simulation or a layer](GUIDE.md#optional-simulation-and-layer-bakes) to reuse the same motion across revisions. Change the titles, colors or data and export a whole series from one scene.
+
+**Take the shot straight to production.** Export transparent ProRes 4444 layers for an edit, render DXV3 for a live show in Resolume or composite graphics over compatible 10-bit SDR footage in Metal.
+
+## Built for Mac with Rust, Swift and Apple Metal
+
+Rust runs the command line, validates render requests and manages cancellation and final file delivery. Swift powers the Mac app, MCP server and native rendering engine.
+
+Your agent can write [Metal shaders](GUIDE.md#metal) and chain fragment and compute passes on the GPU. For example, it can render a scene in Three.js, pass color and depth textures to Metal, then apply depth of field, bloom and a final color grade. IVGobo can keep intermediate results on the GPU and reuse static textures across frames.
+
+> **One minute of animation, 3,000 matching frames.** In a test with three unchanging textures and two Metal passes per frame, reusing the textures cut uploads from 9,000 to 3. Render time fell from **192.1 to 89.4 seconds**. Every decoded frame matched. We measured one full run per mode on IVGobo 0.32.0 with the same scene and export settings.
+
 ## Make your first shot
 
 1. Open IVGobo and click **Copy MCP Instructions**.
@@ -40,7 +58,7 @@ An external agent uses its own connection. You don't need to enter an API key in
 | Combine rendering techniques | WebGL, WebGPU on supported systems and native [Metal and RealityKit layers](GUIDE.md#native-layers-on-mac) |
 | Render variations | JSON parameters, reusable simulation data, frame ranges and [batch jobs](python/README.md) |
 
-The JavaScript and WebAssembly packages ship with the app. No npm install or CDN connection is needed to use the [bundled libraries](GUIDE.md#package-registry). Your agent can combine them freely and write custom shaders and effects.
+The [package registry](GUIDE.md#package-registry) pins each JavaScript and WebAssembly dependency to a specific version. IVGobo checks the files against their recorded hashes during the build. The bundled libraries work offline without npm or a CDN.
 
 ## Choose a deliverable
 
