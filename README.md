@@ -8,7 +8,7 @@
 
 **Turn a description into an editable scene. Render it locally on your Mac.**
 
-IVGobo is a lightweight motion graphics app for Macs with Apple M-series chips. On a **MacBook Air with M2 and 8 GB of unified memory**, we rendered a full minute of animation in **89.4 seconds**.
+IVGobo is a lightweight motion graphics app for Macs with Apple M-series chips. On a **MacBook Air with M2 and 8 GB of unified memory**, IVGobo exported a minute of Metal animation at 2560 × 1440 and 50 fps in [**25.46 seconds**](BENCHMARKS.md#one-minute-at-1440p50).
 
 Ask your AI agent to animate a title, build a 3D product shot or create graphics that follow a soundtrack. The agent writes the scene in code. You can change the timing of a single letter, move the camera or render a series of variations from the same project.
 
@@ -42,17 +42,21 @@ Rust runs the command line, validates render requests and manages cancellation a
 
 Your agent can write [Metal shaders](GUIDE.md#metal) and chain fragment and compute passes on the GPU. For example, it can render a scene in Three.js, pass color and depth textures to Metal, then apply depth of field, bloom and a final color grade. IVGobo can keep intermediate results on the GPU and reuse static textures across frames.
 
-### Rendering on an M2 MacBook Air with 8 GB
+## Rendering on an M2 MacBook Air with 8 GB
 
-We rendered the same 60-second animation twice on a MacBook Air. Each frame used three static textures and two Metal passes. Keeping the textures on the GPU more than doubled rendering speed in this scene.
+We exported six projects in IVGobo 1.0.0 with the app window open. Each row shows the median of three exports, from the MCP request to the finished file.
 
-| IVGobo 0.32.0-dev | Upload textures every frame | Reuse textures on the GPU |
-| --- | ---: | ---: |
-| Texture uploads | 9,000 | 3 |
-| Time from MCP request to completion | 192.1 s | **89.4 s** |
-| Frames rendered per second | 15.6 | **33.6** |
+| Project and technology | Resolution | Playback | Format | Export time | Render fps |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Vertical map and charts · Canvas 2D, SVG, Anime.js | 1080 × 1920 | 10 s at 30 fps | H.264 | 3.42 s | 87.7 |
+| Watch close-up · Three.js, WebGL 2 | 1920 × 1080 | 10 s at 30 fps | H.264 | 7.74 s | 38.7 |
+| Reflections on folded metal · Apple Metal | 3840 × 2160 | 10 s at 30 fps | H.264 | 6.00 s | 50.0 |
+| Gallery fly-through with depth of field · Three.js, Metal | 1920 × 1080 | 10 s at 30 fps | H.264 | 7.99 s | 37.5 |
+| Map banner with a moving marker · Canvas 2D, SVG, Anime.js | 780 × 488 | 5 s at 24 fps | WebP | 0.98 s | 122.7 |
+| Vertical video with six animated titles · Canvas 2D | 1080 × 1920 | 79.92 s at 25 fps | H.264 · 8-bit | 82.45 s | 24.2 |
+| Vertical video with six animated titles · Metal | 1080 × 1920 | 79.92 s at 25 fps | HEVC Main 10 · 10-bit | 23.03 s | 86.8 |
 
-**All 3,000 decoded frames matched** across both exports. We ran each mode once with identical export settings.
+[More benchmarks and export settings](BENCHMARKS.md)
 
 ## Make your first shot
 

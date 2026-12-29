@@ -168,7 +168,7 @@ For a movie or animation, `frames` is a count. For example, five seconds at 24 f
 
 Rust handles the command line, validation, cancellation and file delivery. Swift powers the app, MCP server and native rendering. Scenes can combine WebKit surfaces with Metal fragment and compute passes.
 
-In a published test on an M2 MacBook Air with 8 GB of memory, IVGobo 0.32.0-dev rendered a 60-second scene with two Metal passes in 89.4 seconds using cached textures. Uploading the three static textures on every frame took 192.1 seconds. All 3,000 decoded frames matched. The [benchmark](https://github.com/vabikclick-rgb/IVGobo#rendering-on-an-m2-macbook-air-with-8-gb) describes one run per mode.
+On an M2 MacBook Air with 8 GB of memory, IVGobo 1.0.0 exported a minute of Metal animation at 2560 × 1440 and 50 fps to H.264 in 25.46 seconds. A 79.92-second vertical video with six animated titles took 23.03 seconds to export with Metal and HEVC Main 10. Both times are medians of three exports. See the [benchmarks and export settings](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/BENCHMARKS.md).
 
 ## Can I use the output commercially?
 

@@ -13,12 +13,13 @@ IVGobo is source available under the IVGobo Community License 1.0. Individuals a
 ## Start here
 
 - [Download IVGobo for Mac](https://github.com/vabikclick-rgb/IVGobo/releases/latest): Signed and notarized DMG, release notes and SHA-256 checksum.
-- [Project overview](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/README.md): Example requests, export choices, an M2 MacBook Air benchmark and build instructions.
+- [Project overview](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/README.md): Example requests, export choices, M2 MacBook Air benchmarks and build instructions.
 - [Complete agent reference](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/llms-full.txt): Local MCP configuration, all 16 tools, a working animation example, scene APIs and Python batches in one document.
 
 ## Technical documentation
 
 - [Scene and rendering guide](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/GUIDE.md): Project management, frame timing, GLB models, typography, simulation, Metal, RealityKit and diagnostics.
+- [IVGobo 1.0.0 benchmarks](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/BENCHMARKS.md) cover rendering speed, memory use, export formats and MCP batches on an M2 MacBook Air with 8 GB.
 - [Python API and MCP batches](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/python/README.md): Render variants, mix sound, preserve supported 10-bit footage and resume jobs.
 - [Package registry](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/modules/registry.json): Exact package versions, import names and file hashes.
 - [IVGobo and IVEDITOR](https://raw.githubusercontent.com/vabikclick-rgb/IVGobo/main/IVGOBO-VS-IVEDITOR.md): When to create a shot, edit a film or use both apps together.
