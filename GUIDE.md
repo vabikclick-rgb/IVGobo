@@ -2,6 +2,8 @@
 
 [Overview](README.md)
 
+[Download IVGobo 1.0.0](https://github.com/vabikclick-rgb/IVGobo/releases/download/v1.0.0/IVGobo-1.0.0-arm64.dmg) for Apple silicon Macs running macOS 26 or later. Open the disk image and drag IVGobo to Applications.
+
 IVGobo renders HTML and SVG scenes on your Mac. Export PNG or WebP, H.264 or HEVC Main 10 MP4, ProRes 4444 MOV with alpha or Resolume DXV3 MOV. HTML scenes can use WebKit, bundled JavaScript modules, WebGPU and native Metal or RealityKit layers.
 
 [Connect an agent](#connecting) · [Use the built-in chat](#built-in-chat) · [Python and batches](python/README.md) · [Choose a workflow](IVGOBO-VS-IVEDITOR.md) · [Third-party notices](THIRD-PARTY.md)

@@ -9,6 +9,7 @@
     <key>CFBundleExecutable</key><string>IVGobo</string>
     <key>CFBundleIconFile</key><string>IVGobo.icns</string>
     <key>CFBundlePackageType</key><string>APPL</string>
+    <key>LSMinimumSystemVersion</key><string>26.0</string>
     <key>CFBundleShortVersionString</key><string>VERSION_NUMBER</string>
     <key>CFBundleVersion</key><string>1</string>
     <key>CFBundleDocumentTypes</key>

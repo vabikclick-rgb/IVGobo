@@ -2,6 +2,10 @@
 
 # IVGobo
 
+[![Download IVGobo for Mac](assets/download.svg)](https://github.com/vabikclick-rgb/IVGobo/releases/download/v1.0.0/IVGobo-1.0.0-arm64.dmg)
+
+**1.0.0** · Apple silicon · macOS 26 or later · 13.87 MB DMG · [SHA-256](https://github.com/vabikclick-rgb/IVGobo/releases/download/v1.0.0/SHA256SUMS.txt)
+
 **Turn a description into an editable scene. Render it locally on your Mac.**
 
 IVGobo is a lightweight motion graphics app for Macs with Apple M-series chips. On a **MacBook Air with M2 and 8 GB of unified memory**, we rendered a full minute of animation in **89.4 seconds**.
@@ -10,11 +14,11 @@ Ask your AI agent to animate a title, build a 3D product shot or create graphics
 
 [Build on Mac](#build-from-source) · [Connect an agent](GUIDE.md#connecting) · [Scene guide](GUIDE.md#local-es-modules) · [Python API](python/README.md) · [Report a bug](https://github.com/vabikclick-rgb/IVGobo/issues/new/choose)
 
-> **Pre-release** · The source is ready to build on Apple silicon. The first downloadable release is in preparation.
+Open the disk image and drag IVGobo to Applications. Launch it, click **Copy MCP Instructions** and paste them into your agent’s chat.
 
 ## A small app with 20 packages built in
 
-We selected and tested 20 packages for 3D graphics, animation, physics, particles and typography. All 20 fit inside the **33.63 MB app** we built for 0.36.4-dev. The disk image was **13.72 MB**.
+We selected and tested 20 packages for 3D graphics, animation, physics, particles and typography. The installed app takes up **33.8 MB**, including all 20 packages.
 
 ## Why IVGobo
 
@@ -98,7 +102,7 @@ Ask your agent to export an animated WebP at the size you need. Upload the file 
 
 When only the product moves, IVGobo can leave the headline alone. It compares consecutive frames and encodes the rectangle around the changes.
 
-The [banner above](assets/ivgobo.webp) is a **2.69 MB** WebP. We exported the five-second loop at 780 × 488 and 24 fps with a custom build.
+The [banner above](assets/ivgobo.webp) is a **2.65 MB** WebP. We exported the five-second loop at 780 × 488 and 24 fps with a custom build.
 
 In a four-second test with the standard exporter, **95 of 96 frames** used a smaller rectangle than the full canvas. The file was 3.77 MB at 1170 × 616 and 24 fps.
 
