@@ -2,7 +2,7 @@
 
 [Overview](README.md)
 
-IVGobo is a local macOS workspace for authoring motion in code. Render local HTML or SVG to PNG, H.264 or HEVC Main 10 MP4, ProRes 4444 MOV with alpha or Resolume DXV3 MOV. HTML scenes can use WebKit, bundled JavaScript modules, WebGPU and native Metal or RealityKit layers.
+IVGobo renders HTML and SVG scenes on your Mac. Export PNG or WebP, H.264 or HEVC Main 10 MP4, ProRes 4444 MOV with alpha or Resolume DXV3 MOV. HTML scenes can use WebKit, bundled JavaScript modules, WebGPU and native Metal or RealityKit layers.
 
 [Connect an agent](#connecting) · [Use the built-in chat](#built-in-chat) · [Python and batches](python/README.md) · [Choose a workflow](IVGOBO-VS-IVEDITOR.md) · [Third-party notices](THIRD-PARTY.md)
 
@@ -222,17 +222,13 @@ Hover over the connection in Agent activity for the viewer and client builds of 
 
 ## Built-in chat
 
-Small projects retain the previous format. Starting at 14 MiB, IVGobo can compress chat history using LZFSE. **Saved · v3** requires IVGobo 0.35.3 or later, including the MCP server. The file limit is 16 MiB and the decoded chat limit is 96 MiB. Compression depends on content. Before upgrading an existing v1/v2 file, IVGobo verifies a hidden sibling copy named `.ivgobo-<project ID>-v<version>-<revision>.backup`. To restore it, copy it to a fresh name ending in `.ivgobo`. The backup contains private project history.
-
-If the final reply cannot be saved, IVGobo attempts to write the latest exchange to a separate **Recovered Chat** project in the same folder. This does not save the full project or switch documents. Use **Recover…** after a save error to write the full unsaved state in another folder. Only close the project after the copy has been verified. Keep media with the recovered project. If the project exceeds the size limit, the fallback is readable JSON for manual extraction, not an openable project. If writing fails, keep the window open and choose another folder.
-
 Click **Chat** or press ⌥⌘S to open the assistant. Hiding the panel preserves the conversation and draft in your project.
 
-Choose a model and **Effort** below the message or in **Assistant settings**. GPT-6.3 Astra with Medium effort is the default. The effort menu lists the levels supported by the selected model. Switching models keeps the current level when possible and uses Medium otherwise. Higher effort can take longer and cost more. Each project remembers its own choices.
+Choose a model and **Effort** below the message or in **Assistant settings**. GPT-6.3 Astra with Medium effort is the default. The effort menu lists the levels supported by the selected model. Switching models keeps the current level when possible and uses Medium otherwise. Each project remembers its own choices.
 
-Enter your OpenAI API key in **Assistant settings**. Choose whether to save the key in the Mac's Keychain. Use **Load saved key** to retrieve it on a later launch. Available models depend on your account. If a request is rejected, choose another model yourself. IVGobo never retries with a different model automatically.
+Enter your OpenAI API key in **Assistant settings**. Choose whether to save the key in the Mac's Keychain. Use **Load saved key** to retrieve it on a later launch. Available models depend on your account. IVGobo keeps your selected model until you change it.
 
-Press ⌘Return to send or stop. Requests are billed to your API account and include export settings and up to eight recent messages.
+Press ⌘Return to send or stop. IVGobo sends your export settings and up to eight recent messages with the request.
 
 ### Project tools
 
@@ -240,7 +236,7 @@ Choose **Project tools** above the conversation to work directly in the current 
 
 Use a dedicated project folder and trusted scenes. The assistant can inspect project sources, models and media, run scene code, save new files, render individual frames and movies, and manage batches. It can request source text, model details, filenames, audio analysis, tool results and PNG images or crops. These results go to OpenAI along with the current file selections. Video, audio and GLB inputs are processed locally. Source code may include embedded assets. The API key stays out of the project and local tool calls.
 
-One message can use up to 32 billed requests including follow-ups. Each follow-up includes earlier tool results from this turn. Status checks can wait locally for up to 60 seconds per call. Expand **Project actions** under a reply to inspect operation names, output files, job and run IDs and shared-image indicators. Brief receipts stay in the project and recent ones provide context in this mode. Raw tool messages and images are transient. Use the output link or **Files** to open a result.
+The assistant can make up to 32 requests per message. Follow-ups include earlier tool results from the same turn. Status checks can wait locally for up to 60 seconds per call. Expand **Project actions** under a reply to inspect operation names, output files, job and run IDs and shared-image indicators. Brief receipts stay in the project and recent ones provide context in this mode. Raw tool messages and images are transient. Use the output link or **Files** to open a result.
 
 **Stop** ends the reply and disconnects the local session. Disconnecting stops an active single render and pauses unfinished batches. Completed files remain. To continue a batch later, select **Project tools** and ask to resume the saved run ID in the same project and build. Single job IDs belong to the active connection.
 
@@ -250,9 +246,15 @@ Newly opened projects start in **Draft**. The assistant can propose changes with
 
 - **Source** sends the selected HTML or SVG. The assistant can propose a new scene or replace one unique piece of code on a copy. With frame checks off, a message uses one API request.
 - **Model** sends technical metadata for the selected GLB, including its filename, names of components and up to twelve records per collection. The original model stays local. With frame checks enabled, a local copy is available to the draft and its appearance can be visible in shared frames. Code sent with **Source** may itself include filenames or embedded data.
-- **Check frames** lets the assistant run attached or proposed HTML in the local WebKit renderer and send up to two PNG frames or crops to OpenAI. Enable this only for code you are comfortable running. One message can use up to five billed requests, including earlier context and images during follow-ups.
+- **Check frames** lets the assistant run attached or proposed HTML in the local WebKit renderer and send up to two PNG frames or crops to OpenAI. Enable this only for code you are comfortable running. The assistant can make up to five requests per message, including follow-ups with earlier context and images.
 
 Project chat keeps the proposed scene and the frame numbers and regions used during review. Preview images and internal tool messages are transient. **Use source** saves a new file (an SVG edit keeps the SVG extension) and selects it. The original stays available. **Export** runs the selected file and writes a video.
+
+### Chat history and recovery
+
+Small projects retain the previous format. Starting at 14 MiB, IVGobo can compress chat history using LZFSE. **Saved · v3** requires IVGobo 0.35.3 or later, including the MCP server. The file limit is 16 MiB and the decoded chat limit is 96 MiB. Compression depends on content. Before upgrading an existing v1/v2 file, IVGobo verifies a hidden sibling copy named `.ivgobo-<project ID>-v<version>-<revision>.backup`. To restore it, copy it to a fresh name ending in `.ivgobo`. The backup contains private project history.
+
+If the final reply cannot be saved, IVGobo attempts to write the latest exchange to a separate **Recovered Chat** project in the same folder. This does not save the full project or switch documents. Use **Recover…** after a save error to write the full unsaved state in another folder. Only close the project after the copy has been verified. Keep media with the recovered project. If the project exceeds the size limit, the fallback is readable JSON for manual extraction, not an openable project. If writing fails, keep the window open and choose another folder.
 
 ## Local ES modules
 
@@ -563,4 +565,4 @@ Publication requires exclusive rename on the destination volume. A successful wr
 
 Use ivgobo_frame with file and a zero-based presentation frame index for a local MP4, MOV or M4V. Python client.frame(file, frame) returns PNG bytes. Optional x, y, width and height select a native-pixel rectangle from the top left. The full response includes the presentation time and source dimensions. This reads the encoded movie directly. It does not run scene code. Use a smaller rectangle if the PNG exceeds 2 MiB. The built-in player decoder reads IVGobo DXV3 Normal movies. Other movies require a supported video track in AVFoundation. A container extension alone does not guarantee codec support.
 
-Project tools can send requested frames to OpenAI. A tool image is included in its next request. Later requests retain its text metadata and omit the image. Reported tokens cover completed responses with API usage data. Cached input and reasoning are subsets of input and output. The totals are not a billing statement. Changing the active key stops the current chat turn and revokes project mode.
+Project tools can send requested frames to OpenAI. A tool image is included in its next request. Later requests retain its text metadata and omit the image. Reported tokens cover completed responses with API usage data. Cached input and reasoning are subsets of input and output. Changing the active key stops the current chat turn and revokes project mode.

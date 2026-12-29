@@ -1,12 +1,14 @@
 # IVGobo Python API and MCP batches
 
-Use Python 3.9 or later with the standard library. Run Python on the client side.
-Import the module from the repository's `python` directory in a source build or from the installed
-`IVGobo.app/Contents/Resources` with that directory on `PYTHONPATH`. The client finds
-the matching executable or accepts `engine="/path/to/IVGobo.app/Contents/Helpers/ivgobo"`.
+The client uses the Python 3.9+ standard library. Add the directory containing
+`ivgobo.py` to `PYTHONPATH`. For a source build, use the repository's `python`
+directory. For an installed app, use `IVGobo.app/Contents/Resources`.
 
-A batch uses the same source and rendering tools as a single MCP request.
-Keep the connection open while rendering. Use a dedicated project folder.
+The client finds the matching executable automatically. To select another
+build, pass `engine="/path/to/IVGobo.app/Contents/Helpers/ivgobo"` to `Client`.
+
+A batch runs the same tools as individual MCP requests. Use a dedicated
+project folder and keep the connection open until rendering finishes.
 
 ## Read the workflow comparison
 

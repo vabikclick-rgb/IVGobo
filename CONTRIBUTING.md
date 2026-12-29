@@ -20,7 +20,7 @@ Build locally with `./build.sh`. Use a separate folder with synthetic inputs. Ch
 
 For a module change, keep the exact package version, dependency requirements, hashes and notices together. See [package registry](GUIDE.md#package-registry) and [third-party notices](THIRD-PARTY.md). Check existing scenes offline as well as the new capability.
 
-Use English for the product and its documentation. Keep creative decisions with the person and their agent.
+Use English for the product and its documentation. When adding a tool, let agents choose how to combine it with the libraries already in a scene.
 
 ## Privacy
 

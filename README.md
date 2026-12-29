@@ -14,19 +14,17 @@ Ask your AI agent to animate a title, build a 3D product shot or create graphics
 
 ## A small app with 20 packages built in
 
-The **13.72 MB disk image** contained a **33.63 MB app**, including all 20 graphics packages. Your agent can start working with 3D models, physics, particles and typography without downloading those libraries separately. These sizes come from our 0.36.4-dev test build and exclude your projects and renders.
+We selected and tested 20 packages for 3D graphics, animation, physics, particles and typography. All 20 fit inside the **33.63 MB app** we built for 0.36.4-dev. The disk image was **13.72 MB**.
 
 ## Why IVGobo
 
-**Give your agent the whole shot.** Through MCP, your agent can open a project, inspect a 3D model, choose an animation clip, render a few frames and deliver the finished video. Come back later and ask for a different camera move. The scene code and project stay on your Mac.
+Suppose you like the camera move in a product shot, but the lettering gets lost in the reflections. Ask your agent to change the lettering and render three frames where it's hardest to read. You can check all three in one batch before rendering the whole shot.
 
-**Start with a tested set of graphics libraries.** We selected and tested 20 bundled packages for motion design, 3D, physics, particles and typography. Your agent can discover the installed versions, use the libraries directly and combine them freely. A single shot can pair a Three.js model with a Rapier simulation, three.quarks particles and a custom Metal effect.
+The agent can inspect a model, choose an animation clip and work directly with the installed libraries. For example, a Three.js scene can use Rapier for physics, three.quarks for sparks and a Metal shader for the glow.
 
-**Render only the parts you need.** Ask for three moments from a long shot in one batch. [Bake a simulation or a layer](GUIDE.md#optional-simulation-and-layer-bakes) to reuse the same motion across revisions. Change the titles, colors or data and export a whole series from one scene.
+Need the same shot in several languages? [Bake the simulation or a layer](GUIDE.md#optional-simulation-and-layer-bakes) once and reuse it while the agent renders each title. The scene and project stay on your Mac, ready to reopen through MCP.
 
-**Animate a website with a single image.** Export a product demo, animated logo or landing page banner as a [looping WebP](#animated-webp-for-websites). Embed it with a standard HTML image tag.
-
-**Take the shot straight to production.** Export transparent ProRes 4444 layers for an edit, render DXV3 for a live show in Resolume or composite graphics over compatible 10-bit SDR footage in Metal.
+For a live show, export the shot as a DXV3 clip for Resolume. For the event page, turn it into a [looping WebP](#animated-webp-for-websites).
 
 ## Built for Mac with Rust, Swift and Apple Metal
 
@@ -44,7 +42,7 @@ We rendered the same 60-second animation twice on a MacBook Air. Each frame used
 | Time from MCP request to completion | 192.1 s | **89.4 s** |
 | Frames rendered per second | 15.6 | **33.6** |
 
-**All 3,000 decoded frames matched** across both exports. We ran each mode once with identical export settings. Performance varies with the scene, output settings and Mac.
+**All 3,000 decoded frames matched** across both exports. We ran each mode once with identical export settings.
 
 ## Make your first shot
 
@@ -56,14 +54,12 @@ We rendered the same 60-second animation twice on a MacBook Air. Each frame used
 
 > Keep the light moving at the same speed. Hold the title for one more second and give me a vertical version too.
 
-An external agent uses its own connection. You don't need to enter an API key in IVGobo for MCP. For an in-app conversation, open [Chat](GUIDE.md#built-in-chat) and use your own OpenAI API key. Rendering runs locally. Your AI provider may process messages and files you share. Project files contain chat history.
-
 ## Work with your agent
 
 | Workflow | How it works |
 | --- | --- |
-| [External AI agent](GUIDE.md#external-agents) | Connect an MCP client such as Codex or Claude Code. Follow tasks, active tools and render progress in the app. |
-| [Built-in chat](GUIDE.md#built-in-chat) | Use an OpenAI API key. Reopen the project to continue the conversation. |
+| [External AI agent](GUIDE.md#external-agents) | Connect Codex, Claude Code or another MCP client. MCP needs no API key in IVGobo. |
+| [Built-in chat](GUIDE.md#built-in-chat) | Enter your OpenAI API key in **Assistant settings**. Reopen the project to pick up the conversation. |
 | [Python and batches](python/README.md) | Inspect assets, render selected frames and export multiple versions from a script. |
 
 ## Inside a scene
@@ -100,11 +96,11 @@ Ask your agent to export an animated WebP at the size you need. Upload the file 
      alt="IVGobo renders a mechanical eye that transitions into a smiling android as four batch tasks finish.">
 ```
 
-**How IVGobo keeps the file small.** After the first frame, IVGobo compares each frame with the previous one and encodes a rectangle around the changes. This works especially well when the motion stays in one part of a banner.
+When only the product moves, IVGobo can leave the headline alone. It compares consecutive frames and encodes the rectangle around the changes.
 
-The [banner at the top of this page](assets/ivgobo.webp) loops for **5 seconds** at **780 × 488** and **24 fps**. The file is **2.69 MB**. For this banner, we used a custom export build that updates the video every frame and the activity panel every other frame.
+The [banner above](assets/ivgobo.webp) is a **2.69 MB** WebP. We exported the five-second loop at 780 × 488 and 24 fps with a custom build.
 
-In a separate four-second test with the standard exporter, **95 of 96 frames** used a smaller rectangle than the full canvas. The finished animation was **3.77 MB** at 1170 × 616 and 24 fps. File size varies with the scene, dimensions and frame rate.
+In a four-second test with the standard exporter, **95 of 96 frames** used a smaller rectangle than the full canvas. The file was 3.77 MB at 1170 × 616 and 24 fps.
 
 ## From motion graphics to the final edit
 
