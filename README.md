@@ -1,4 +1,4 @@
-![IVGobo — Motion graphics for AI agents on Mac](assets/ivgobo.svg)
+![IVGobo renders a mechanical eye that transitions into a smiling android as four batch tasks finish.](assets/ivgobo.webp)
 
 # IVGobo
 
@@ -96,13 +96,15 @@ Keep a headline still while a product rotates beside it, or show a short walkthr
 Ask your agent to export an animated WebP at the size you need. Upload the file to your site and use it like any other image. The animation loops automatically, with no JavaScript or video player required.
 
 ```html
-<img src="/images/ivgobo.webp" width="1170" height="616"
-     alt="IVGobo rendering a rotating 3D sculpture as four tasks finish">
+<img src="/images/ivgobo.webp" width="780" height="488"
+     alt="IVGobo renders a mechanical eye that transitions into a smiling android as four batch tasks finish.">
 ```
 
 **How IVGobo keeps the file small.** After the first frame, IVGobo compares each frame with the previous one and encodes a rectangle around the changes. This works especially well when the motion stays in one part of a banner.
 
-In our four-second demo, **95 of 96 frames** used a smaller rectangle than the full canvas. The finished animation was **3.77 MB** at 1170 × 616 and 24 fps. File size varies with the scene, dimensions and frame rate.
+The [banner at the top of this page](assets/ivgobo.webp) loops for **5 seconds** at **780 × 488** and **24 fps**. The file is **2.69 MB**. For this banner, we used a custom export build that updates the video every frame and the activity panel every other frame.
+
+In a separate four-second test with the standard exporter, **95 of 96 frames** used a smaller rectangle than the full canvas. The finished animation was **3.77 MB** at 1170 × 616 and 24 fps. File size varies with the scene, dimensions and frame rate.
 
 ## From motion graphics to the final edit
 
