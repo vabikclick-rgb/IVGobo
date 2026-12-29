@@ -12,8 +12,10 @@ final class Playback: ObservableObject {
     @Published private(set) var alphaMovie = false
     @Published private(set) var alphaStill: NSImage?
     private var texture: DXVPreview?
+    var isDXV: Bool { texture != nil }
+    private var webp: WebPPreview?
     private var textureTask: Task<Void,Never>?
-    @Published private(set) var isDXV = false
+    @Published private(set) var usesImagePlayer = false
     @Published var poster: NSImage?
     @Published var position = 0.0
     @Published var duration = 0.0
@@ -94,7 +96,8 @@ final class Playback: ObservableObject {
         alphaMovie = false
         textureTask?.cancel()
         texture = nil
-        isDXV = false
+        webp = nil
+        usesImagePlayer = false
         poster = nil
         dimensions = ""
         failed = false
@@ -103,9 +106,19 @@ final class Playback: ObservableObject {
         fps = 0
         player.replaceCurrentItem(with: nil)
         guard let url else { return }
+        if url.pathExtension.lowercased() == "webp" {
+            guard let reader = WebPPreview(url) else { failed = true; return }
+            webp = reader
+            usesImagePlayer = true
+            dimensions = reader.dimensions
+            fps = reader.rate
+            duration = Double(reader.count) / fps
+            showTexture()
+            return
+        }
         if let reader = DXVPreview(url) {
             texture = reader
-            isDXV = true
+            usesImagePlayer = true
             dimensions = "\(reader.layout.width) × \(reader.layout.height)"
             fps = Double(reader.layout.fps)
             duration = Double(reader.layout.frames) / fps
@@ -157,7 +170,8 @@ final class Playback: ObservableObject {
     }
 
     private func showTexture() {
-        guard let reader = texture else { return }
+        let dxv = texture, animation = webp
+        guard let count = dxv?.layout.frames ?? animation?.count else { return }
         textureTask?.cancel()
         let id = generation, initial = position, start = ProcessInfo.processInfo.systemUptime
         textureTask = Task { [weak self] in
@@ -166,9 +180,12 @@ final class Playback: ObservableObject {
                 while let self, !Task.isCancelled, self.generation == id {
                     let elapsed = ProcessInfo.processInfo.systemUptime - start
                     let t = self.playing ? min(self.duration, initial + elapsed) : initial
-                    let frame = min(reader.layout.frames-1, Int(t*self.fps + 1e-8))
+                    let frame = min(count-1, Int(t*self.fps + 1e-8))
                     if frame != last {
-                        let image = try await reader.frame(frame)
+                        let image: CGImage
+                        if let animation { image = try await animation.frame(frame) }
+                        else if let dxv { image = try await dxv.frame(frame) }
+                        else { return }
                         guard !Task.isCancelled, self.generation == id else { return }
                         self.poster = NSImage(cgImage:image,size:.zero)
                         self.position = t
@@ -204,20 +221,20 @@ final class Playback: ObservableObject {
         if position >= duration && duration > 0 { seek(0) }
         playRequested = true
         playing = true
-        if isDXV { showTexture() } else { player.play() }
+        if usesImagePlayer { showTexture() } else { player.play() }
     }
 
     func pause() {
         playRequested = false
         player.pause()
-        if isDXV && playing { textureTask?.cancel() }
+        if usesImagePlayer && playing { textureTask?.cancel() }
         playing = false
         updateStill()
     }
 
     func seek(_ t: Double) {
         position = min(max(0, t), duration)
-        if isDXV { showTexture(); return }
+        if usesImagePlayer { showTexture(); return }
         updateStill()
         player.seek(to: CMTime(seconds: position, preferredTimescale: 60000),
                     toleranceBefore: .zero, toleranceAfter: .zero)
@@ -225,7 +242,7 @@ final class Playback: ObservableObject {
 
     func step(_ delta: Int) {
         pause()
-        if (isDXV || alphaMovie) && fps > 0 {
+        if (usesImagePlayer || alphaMovie) && fps > 0 {
             let last = max(0, Int((duration * fps).rounded()) - 1)
             let current = position >= duration ? last + 1 : frameIndex
             seek(Double(min(last, max(0, current + delta))) / fps)

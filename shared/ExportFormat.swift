@@ -13,15 +13,17 @@ enum H264Rate {
 }
 
 enum ExportFormat: String, Codable, CaseIterable {
-    case h264, hevc10, prores4444, dxv3
+    case h264, hevc10, prores4444, dxv3, webp
 
     var supportsBitrate: Bool { self == .h264 || self == .hevc10 }
-    var ext: String { supportsBitrate ? "mp4" : "mov" }
+    var hasAlpha: Bool { self == .prores4444 || self == .webp }
+    var ext: String { self == .webp ? "webp" : supportsBitrate ? "mp4" : "mov" }
     var tag: String {
         switch self {
         case .h264: "avc1"
         case .hevc10: "hvc1"
         case .prores4444: "ap4h"
+        case .webp: "WEBP"
         case .dxv3: "DXD3"
         }
     }
@@ -30,6 +32,7 @@ enum ExportFormat: String, Codable, CaseIterable {
         case .h264: "H.264 · MP4"
         case .hevc10: "HEVC 10 · MP4"
         case .prores4444: "ProRes 4444 + α"
+        case .webp: "WebP + α"
         case .dxv3: "DXV3 · MOV"
         }
     }
@@ -38,6 +41,7 @@ enum ExportFormat: String, Codable, CaseIterable {
         case .h264: "MP4 · H.264"
         case .hevc10: "MP4 · HEVC Main 10"
         case .prores4444: "MOV · ProRes 4444 + Alpha"
+        case .webp: "WebP · Animated + Alpha"
         case .dxv3: "MOV · Resolume DXV3"
         }
     }
@@ -46,6 +50,7 @@ enum ExportFormat: String, Codable, CaseIterable {
         case .h264: "H.264 with a black background"
         case .hevc10: "10-bit SDR Rec. 709 output. Web graphics retain their input precision."
         case .prores4444: "Apple ProRes 4444 with premultiplied alpha"
+        case .webp: "Looping WebP with alpha, no audio. One frame produces a still image."
         case .dxv3: "Resolume DXV3 • DXT1, no alpha, black background"
         }
     }
@@ -55,6 +60,6 @@ enum ExportFormat: String, Codable, CaseIterable {
     }
     var cli: [String] { ["--format", rawValue] }
     var metadata: [String: Any] {
-        ["format": rawValue, "container": ext, "codecTag": tag, "alpha": self == .prores4444, "widthMultiple": self == .dxv3 ? 16 : 2, "heightMultiple": 2, "description":note]
+        ["format": rawValue, "container": ext, "codecTag": tag, "alpha": hasAlpha, "widthMultiple": self == .dxv3 ? 16 : 2, "heightMultiple": 2, "description":note]
     }
 }

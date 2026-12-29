@@ -247,7 +247,7 @@ final class RenderTask: @unchecked Sendable {
             status["actual_mbps"] = metrics?["actual_mbps"]
             status["frames_written"] = receipt.frames
             status["codecTag"] = receipt.tag
-            status["alpha"] = format == .prores4444
+            status["alpha"] = format.hasAlpha
             status["container"] = format.ext
             status["bytes"] = try? outputFolder.appendingPathComponent(output).resourceValues(forKeys:[.fileSizeKey]).fileSize
         }

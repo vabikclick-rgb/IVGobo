@@ -33,7 +33,8 @@ fi
 cargo build "$@" --locked --offline --release -j 1
 set --
 if [ -n "$sdk" ]; then set -- -D IVGOBO_SPARKLE; fi
-swiftc "$@" -j 1 -O -parse-as-library -module-cache-path "$cache/clang" shared/*.swift mac/*.swift -o "$out/bin/ivgobo-mac"
+sh packaging/WebP.sh "$stage/webp"
+swiftc "$@" -j 1 -O -parse-as-library -module-cache-path "$cache/clang" -import-objc-header vendor/libwebp/src/webp/encode.h -Xcc "-I$PWD/vendor/libwebp" shared/*.swift mac/*.swift "$stage/webp/libwebp.a" -Xlinker -dead_strip -o "$out/bin/ivgobo-mac"
 cp "$CARGO_TARGET_DIR/release/ivgobo" "$out/bin/ivgobo"
 swiftc -j 1 -parse-as-library -module-cache-path "$cache/clang" shared/ModuleCatalog.swift packaging/Pack.swift -o "$stage/pack-modules"
 "$stage/pack-modules" "$modules" "$stage/Modules"

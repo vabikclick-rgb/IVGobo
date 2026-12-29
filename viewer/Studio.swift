@@ -253,7 +253,7 @@ final class Studio: NSObject, NSWindowDelegate, ObservableObject {
     func acceptDrop(_ urls: [URL]) -> Bool {
         guard canChange, !showSettings, window.attachedSheet == nil else { return false }
         guard urls.count == 1, let url = urls.first, url.isFileURL,
-              ["ivgobo","html","htm","svg","glb","mp4","mov"].contains(url.pathExtension.lowercased()),
+              ["ivgobo","html","htm","svg","glb","mp4","mov","webp"].contains(url.pathExtension.lowercased()),
               (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else {
             status = "Drop one project, HTML, SVG, GLB, MP4 or MOV file."
             return false
@@ -467,7 +467,7 @@ final class Studio: NSObject, NSWindowDelegate, ObservableObject {
     @objc func openFile() {
         guard canChange else { return }
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [Self.projectType, .html, .svg, .mpeg4Movie, .quickTimeMovie, Self.modelType]
+        panel.allowedContentTypes = [Self.projectType, .html, .svg, .mpeg4Movie, .quickTimeMovie, .webP, Self.modelType]
         panel.directoryURL = root
         panel.canChooseDirectories = false
         panel.resolvesAliases = false
@@ -505,7 +505,7 @@ final class Studio: NSObject, NSWindowDelegate, ObservableObject {
             allowFrames = false
             document?.source = url.lastPathComponent
             status = "Source ready. Export to render the latest version."
-        case "mp4", "mov":
+        case "mp4", "mov","webp":
             selectClip(url, modules: url == clip ? clipModules : nil)
             status = "Video ready."
         default: status = "Choose an IVGobo project, HTML, SVG, GLB, MP4 or MOV file."; return
@@ -710,7 +710,7 @@ final class Studio: NSObject, NSWindowDelegate, ObservableObject {
         guard let video else { status = "Check dimensions, frame rate and frame count."; return }
         if let error = format.validationError(width:video.width) { status = error; return }
         let save = NSSavePanel()
-        save.allowedContentTypes = [format.ext == "mp4" ? .mpeg4Movie : .quickTimeMovie]
+        save.allowedContentTypes = [format == .webp ? .webP : format.ext == "mp4" ? .mpeg4Movie : .quickTimeMovie]
         save.message = format.note + (exportRange.map { " • Frames \($0.lowerBound)–\($0.upperBound)" } ?? "")
         save.directoryURL = source.deletingLastPathComponent()
         save.nameFieldStringValue = suggestedExportName(for: source)

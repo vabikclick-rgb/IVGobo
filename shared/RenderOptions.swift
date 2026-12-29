@@ -93,7 +93,7 @@ struct RenderOptions {
         }
         allow8Bit = args["allow_8bit"] as? Bool ?? false
         audio = try AudioOptions.parse(args["audio"], media:inputs)
-        guard audio.isEmpty || (args["frame"] == nil && codec != "dxv3") else {
+        guard audio.isEmpty || (args["frame"] == nil && codec != "dxv3" && codec != "webp") else {
             throw Failure("Sound requires H.264, HEVC or ProRes video")
         }
         self.params = params
@@ -186,7 +186,7 @@ enum ClipOrigin {
     }
     static func lookup(_ directory:URL, file:String, frame:Int?, movies:[PortableMovie]? = nil, fallback:JSON? = nil, expected:String? = nil, capture:((Int32,stat,JSON)->Void)? = nil) throws -> JSON {
         guard !file.hasPrefix("."), file.utf8.count <= 255, !file.contains("/"), !file.contains("\\"),
-              !file.utf8.contains(0), ["mp4","mov","png"].contains((file as NSString).pathExtension.lowercased())
+              !file.utf8.contains(0), ["mp4","mov","webp","png"].contains((file as NSString).pathExtension.lowercased())
         else { throw Failure("Expected a local MP4, MOV or PNG name") }
         if let frame, frame<0 { throw Failure("Negative output frame") }
         let fd = open(directory.appendingPathComponent(file).path,O_RDONLY|O_CLOEXEC|O_NOFOLLOW|O_NONBLOCK)
@@ -220,7 +220,7 @@ enum ClipOrigin {
               let modules=result["modules"] as? [String:String],modules.count<=128,
               modules.allSatisfy({ $0.key.range(of:"^[@a-zA-Z0-9./_-]{1,180}\\z",options:.regularExpression) != nil &&
                   $0.value.range(of:"^[a-zA-Z0-9.+_-]{1,64}\\z",options:.regularExpression) != nil }),
-              let format=result["format"] as? String, ["png","h264","hevc10","prores4444","dxv3"].contains(format),
+              let format=result["format"] as? String, ["png","h264","hevc10","prores4444","dxv3","webp"].contains(format),
               let width=integer(result["width"]),let height=integer(result["height"]),
               (1...8192).contains(width),(1...8192).contains(height),
               let part=integer(result["part"]),(1...64).contains(part),
@@ -229,7 +229,7 @@ enum ClipOrigin {
         // Never echo arbitrary fields from an imported extended attribute.
         var checked:JSON=["known":true,"source":src,"source_sha256":digest,"modules":modules,
             "format":format,"width":width,"height":height,"part":part,"frames":ranges.reduce(0){$0+$1.length},
-            "alpha":format=="png" || format=="prores4444","fps":fps,"ranges":ranges.map(\.json)]
+            "alpha":format=="png" || format=="prores4444" || format=="webp","fps":fps,"ranges":ranges.map(\.json)]
         if let scope = result["project_scope"] as? String, validDigest(scope) { checked["project_scope"] = scope }
         if format != "png", let size = integer(result["video_bytes"]), size > 0, size <= info.st_size,
            let frames = integer(result["frames"]) {

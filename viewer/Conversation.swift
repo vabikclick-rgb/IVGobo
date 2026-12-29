@@ -457,7 +457,7 @@ private struct ProjectReceipts: View {
                 Text(actions.count == 1 ? "1 project action" : "\(actions.count) project actions").foregroundStyle(Ink.mint)
             }
             if let name = actions.reversed().compactMap(\.file).first(where: {
-                ["html","htm","svg","mp4","mov"].contains(($0 as NSString).pathExtension.lowercased())
+                ["html","htm","svg","mp4","mov","webp"].contains(($0 as NSString).pathExtension.lowercased())
             }), let url = studio.session.media(name) {
                 Button { studio.open(url) } label: {
                     Label(name, systemImage:"arrow.up.right.square").lineLimit(1).truncationMode(.middle)

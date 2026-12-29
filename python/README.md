@@ -427,6 +427,10 @@ Use `tools/call` with name `ivgobo_execute` and an arguments object such as
   `run_id-step_id.ext`. Use `frame` for PNG or `frames` or `ranges` for movies.
   Movies use `h264` (MP4), `hevc10` (MP4, default with underlay), `prores4444` (MOV with alpha) or `dxv3`
   (MOV, DXT1, no alpha, width divisible by 16). Movies need even dimensions.
+  Use `format="webp"` for a silent looping WebP with alpha or a still with `frames=1`.
+  For example, `app.render("Scene.html", width=1280, height=720, fps=24, frames=96, format="webp")`.
+  Use even dimensions. Color is 8-bit sRGB with lossy compression at quality 86.
+  Omit audio, underlay and mbps. Batch outputs use the `.webp` extension.
   Existing destinations are never replaced.
 * On single and batched renders, `cache="auto"` reuses complete project bakes,
   `cache="refresh"` recomputes and saves them, and `cache="off"` bypasses storage.

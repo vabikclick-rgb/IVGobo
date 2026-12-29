@@ -122,7 +122,7 @@ final class BatchCoordinator {
             var step: JSON = ["id": try batchID(row["id"]), "name": name, "state": status]
             if status == "done", name != "ivgobo_read" {
                 if let file = row["output"] as? String {
-                    try BatchFiles.validate(file, extensions: ["html","htm","svg","png","mp4","mov"])
+                    try BatchFiles.validate(file, extensions: ["html","htm","svg","png","mp4","mov","webp"])
                     step["output"] = file
                     step["available"] = (try? BatchFiles.stamp(tools.directory.appendingPathComponent(file))) != nil
                 }

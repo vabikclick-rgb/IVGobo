@@ -55,7 +55,7 @@ struct BatchStep {
             else { throw Failure("Render receipt does not match output files") }
         }
         for name in files {
-            try BatchFiles.validate(name,extensions:["png","mp4","mov"])
+            try BatchFiles.validate(name,extensions:["png","mp4","mov","webp"])
             guard try BatchFiles.stamp(directory.appendingPathComponent(name)).key == stamps[name] else {
                 throw Failure("Secondary output changed: \(name)")
             }
@@ -64,7 +64,7 @@ struct BatchStep {
 
     static func verifyPublished(_ row: JSON, directory: URL) throws {
         if let path = row["output"] as? String {
-            try BatchFiles.validate(path, extensions: ["html","htm","svg","png","mp4","mov"])
+            try BatchFiles.validate(path, extensions: ["html","htm","svg","png","mp4","mov","webp"])
             guard try BatchFiles.stamp(directory.appendingPathComponent(path)).key == row["stamp"] as? String
             else { throw Failure("Saved file changed: \(path)") }
         } else if row["name"] as? String != "ivgobo_read" {

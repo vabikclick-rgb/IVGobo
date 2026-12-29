@@ -9,13 +9,14 @@ import ImageIO
 final class Movie {
     private let precision: PrecisionMovie?
     private let system: SystemMovie?
+    private let webp: WebPWriter?
     private let dxv: DXVWriter?
     private let width, height: Int
     private(set) var waitSeconds = 0.0
     private(set) var imageSeconds = 0.0
     private(set) var appendSeconds = 0.0
     private let fixedBytes: Int64?
-    var videoBytes: Int64? { precision?.videoBytes ?? system?.videoBytes ?? fixedBytes }
+    var videoBytes: Int64? { precision?.videoBytes ?? system?.videoBytes ?? webp?.bytes ?? fixedBytes }
     var verifySeconds: Double { precision?.verifySeconds ?? system?.verifySeconds ?? 0 }
     var prepareSeconds: Double { precision?.prepareSeconds ?? system?.prepareSeconds ?? 0 }
     private var now: Double { ProcessInfo.processInfo.systemUptime }
@@ -35,7 +36,8 @@ final class Movie {
         }
         precision = format == .hevc10 ? try PrecisionMovie(url:url,width:width,height:height,rate:rate,
             frames:frames,source:source,bitrate:bitrate ?? H264Rate.automatic(width,height)) : nil
-        if precision != nil {
+        webp = format == .webp ? try WebPWriter(url:url,width:width,height:height,fps:rate,total:frames) : nil
+        if precision != nil || webp != nil {
             dxv=nil
             system=nil
         } else if format == .dxv3 {
@@ -73,13 +75,15 @@ final class Movie {
             let converted = now
             imageSeconds += converted - ready
             defer { appendSeconds += now - converted }
-            if let dxv { try dxv.append(image) }
+            if let webp { try webp.append(image) }
+            else if let dxv { try dxv.append(image) }
             else if let system { try system.append(.pixels(image)) }
         }
     }
 
     func finish() async throws {
         if let precision { try await precision.finish() }
+        else if let webp { try webp.finish() }
         else if let dxv { try dxv.finish() }
         else if let system { try await system.finish() }
     }

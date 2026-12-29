@@ -87,7 +87,10 @@ Playback keys leave text editing alone. Press Escape to leave a field. Looping a
 | MP4 · H.264 | `h264` (default) | Opaque, black matte |
 | MP4 · HEVC Main 10 | `hevc10` | 10-bit 4:2:0 SDR BT.709 via Metal, opaque |
 | MOV · ProRes 4444 + Alpha | `prores4444` | Apple ProRes 4444, premultiplied alpha, tag `ap4h` |
+| WebP | `webp` | Silent looping animation with alpha. A one-frame export produces a still. |
 | MOV · Resolume DXV3 | `dxv3` | Normal Quality DXT1 without alpha, black matte, tag `DXD3`. Width must be a multiple of 16. |
+
+For WebP use even dimensions and `frames` or `ranges`. Use `frames=1` and `start_frame` for a specific still. The encoder uses lossy 8-bit sRGB color (quality 86), supports transparency and rounds absolute frame times to milliseconds. The animation repeats indefinitely. Browser playback at high frame rates varies. RIFF files must stay below 4 GiB. Omit audio, underlay and bitrate settings.
 
 For transparent video, leave the desired areas transparent in the scene. A painted background stays opaque. Web graphics currently provide 8-bit color and alpha. The ProRes encoder receives premultiplied sRGB pixels. IVGobo checks the decoded alpha of the first frame containing transparency before publishing the video. Pause a ProRes 4444 clip to switch between checkerboard, white and black with the background button beside the time display. The backdrop affects preview only.
 
@@ -101,6 +104,7 @@ The command is in `IVGobo.app/Contents/Helpers/ivgobo`. These examples assume th
 ivgobo render Scene.html Preview.mp4 1920 1080 25 100
 ivgobo render Scene.html Delivery.mp4 1920 1280 50 3000 --mbps 20
 ivgobo render Scene.html Overlay.mov 1920 1080 25 100 --format prores4444
+ivgobo render Scene.html Banner.webp 1280 720 24 96 --format webp
 ivgobo render Scene.html Stage.mov 1920 1080 25 100 --format dxv3
 ```
 

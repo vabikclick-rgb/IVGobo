@@ -5,13 +5,13 @@ struct ProjectMedia: Identifiable {
     let modified: Date
     var id: URL { url }
     var model: Bool { url.pathExtension.lowercased() == "glb" }
-    var video: Bool { ["mp4", "mov"].contains(url.pathExtension.lowercased()) }
+    var video: Bool { ["mp4", "mov","webp"].contains(url.pathExtension.lowercased()) }
 
     static func list(in folder: URL, videosOnly: Bool = false) async throws -> [ProjectMedia] {
         let keys: Set<URLResourceKey> = [.isRegularFileKey, .isSymbolicLinkKey, .contentModificationDateKey]
         let urls = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: Array(keys),
                                                               options: [.skipsHiddenFiles])
-        let extensions = videosOnly ? ["mp4", "mov"] : ["mp4", "mov", "html", "htm", "svg", "glb"]
+        let extensions = videosOnly ? ["mp4", "mov","webp"] : ["mp4", "mov","webp", "html", "htm", "svg", "glb"]
         var files = [ProjectMedia]()
         for url in urls {
             try Task.checkCancellation()

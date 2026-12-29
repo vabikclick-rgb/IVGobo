@@ -1,5 +1,6 @@
 # Bundled third-party libraries
 modules/** linguist-vendored
+vendor/** linguist-vendored
 
 # IVGobo adapters and package registry
 modules/ivgobo/** -linguist-vendored

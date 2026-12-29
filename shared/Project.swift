@@ -193,7 +193,7 @@ final class ProjectSession {
         if let source = file.source, !["html","htm","svg"].contains((source as NSString).pathExtension.lowercased()) {
             throw DocumentError.invalidPath
         }
-        if let clip = file.clip, !["mov","mp4"].contains((clip as NSString).pathExtension.lowercased()) {
+        if let clip = file.clip, !["mov","mp4","webp"].contains((clip as NSString).pathExtension.lowercased()) {
             throw DocumentError.invalidPath
         }
         for leaf in [file.source, file.clip].compactMap({ $0 }) {

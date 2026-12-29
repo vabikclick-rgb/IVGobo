@@ -603,12 +603,12 @@ struct Preview: View {
             ZStack {
                 Color.black
                 if studio.clip != nil {
-                    if !playback.isDXV { StagePlayer(player: playback.player) }
+                    if !playback.usesImagePlayer { StagePlayer(player: playback.player) }
                     if !playback.playing, let image = playback.alphaStill {
                         Image(nsImage:image).resizable().scaledToFit()
                             .background { matteSurface }
                             .allowsHitTesting(false)
-                    } else if let image = playback.poster, playback.isDXV || (!playback.playing && playback.position == 0) {
+                    } else if let image = playback.poster, playback.usesImagePlayer || (!playback.playing && playback.position == 0) {
                         Image(nsImage: image).resizable().scaledToFit().allowsHitTesting(false)
                     }
                     if playback.failed {

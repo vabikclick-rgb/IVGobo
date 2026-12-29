@@ -322,7 +322,7 @@ struct Worker {
             row["ranges"]=spans.map(\.json)
             row["modules"]=scene.loadedModules
             row["format"]=movieJob ? format.rawValue : "png"
-            row["alpha"]=(!movieJob || format == .prores4444)
+            row["alpha"]=(!movieJob || format.hasAlpha)
             if !inputKey.isEmpty { row["inputs_sha256"]=inputKey }
             if !ClipOrigin.attach(row,to:files[index]) {
                 saved = false

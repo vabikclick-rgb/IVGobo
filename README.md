@@ -24,6 +24,8 @@ The **13.72 MB disk image** contained a **33.63 MB app**, including all 20 graph
 
 **Render only the parts you need.** Ask for three moments from a long shot in one batch. [Bake a simulation or a layer](GUIDE.md#optional-simulation-and-layer-bakes) to reuse the same motion across revisions. Change the titles, colors or data and export a whole series from one scene.
 
+**Animate a website with a single image.** Export a product demo, animated logo or landing page banner as a [looping WebP](#animated-webp-for-websites). Embed it with a standard HTML image tag.
+
 **Take the shot straight to production.** Export transparent ProRes 4444 layers for an edit, render DXV3 for a live show in Resolume or composite graphics over compatible 10-bit SDR footage in Metal.
 
 ## Built for Mac with Rust, Swift and Apple Metal
@@ -79,12 +81,28 @@ The [package registry](GUIDE.md#package-registry) pins each JavaScript and WebAs
 ## Choose a deliverable
 
 - **PNG** for a still or a transparent frame.
+- **WebP** for looping animations with transparency, website banners and single images.
 - **H.264 MP4** for review and sharing.
 - **HEVC Main 10 MP4** for 10-bit SDR delivery. Use the [native video underlay](python/README.md#precision-and-sound) to keep compatible 10-bit footage out of the 8-bit canvas path. Encoding is lossy.
 - **ProRes 4444 MOV** for transparent graphics over footage in an editor.
 - **DXV3 MOV** for playback in Resolume.
 
 Agents can select or mix audio tracks for H.264, HEVC and ProRes.
+
+## Animated WebP for websites
+
+Keep a headline still while a product rotates beside it, or show a short walkthrough of your app. IVGobo exports the entire animation as one silent `.webp` file. Transparent areas let your page background show through.
+
+Ask your agent to export an animated WebP at the size you need. Upload the file to your site and use it like any other image. The animation loops automatically, with no JavaScript or video player required.
+
+```html
+<img src="/images/ivgobo.webp" width="1170" height="616"
+     alt="IVGobo rendering a rotating 3D sculpture as four tasks finish">
+```
+
+**How IVGobo keeps the file small.** After the first frame, IVGobo compares each frame with the previous one and encodes a rectangle around the changes. This works especially well when the motion stays in one part of a banner.
+
+In our four-second demo, **95 of 96 frames** used a smaller rectangle than the full canvas. The finished animation was **3.77 MB** at 1170 × 616 and 24 fps. File size varies with the scene, dimensions and frame rate.
 
 ## From motion graphics to the final edit
 

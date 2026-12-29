@@ -135,7 +135,7 @@ final class AgentDocument: @unchecked Sendable {
         }
         for movie in pendingMovies { next.movies=movie.adding(to:next.movies) }
         if let name=selectedClip {
-            guard ["mov","mp4"].contains((name as NSString).pathExtension.lowercased()),
+            guard ["mov","mp4","webp"].contains((name as NSString).pathExtension.lowercased()),
                   active.media(name) != nil else { throw DocumentError.invalidPath }
             next.clip=name
             next.modules=nil

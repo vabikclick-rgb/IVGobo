@@ -25,6 +25,10 @@ The [module registry](modules/registry.json) pins the package versions, file has
 | `webgl-sdf-generator` | 1.1.1 | [LICENSE.txt](modules/webgl-sdf-generator-1.1.1/LICENSE.txt) |
 | `bidi-js` | 1.0.3 | [LICENSE.txt](modules/bidi-js-1.0.3/LICENSE.txt) |
 
+## Native WebP encoder
+
+IVGobo builds [libwebp 1.6.0](https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.6.0.tar.gz) from the bundled C sources for Apple silicon. The upstream archive SHA-256 is `e4ab7009bf0629fd11982d4c2aa83964cf244cffba7347ecd39019a9e38c4564`. The offline build checks [individual file digests](packaging/WebP.sha256) and links the encoder into the worker. See [COPYING](vendor/libwebp/COPYING), [PATENTS](vendor/libwebp/PATENTS), [AUTHORS](vendor/libwebp/AUTHORS) and [WebP-NOTICES.txt](packaging/WebP-NOTICES.txt) shipped in Resources.
+
 ## Additional notices
 
 The application also includes these files in `Contents/Resources`.

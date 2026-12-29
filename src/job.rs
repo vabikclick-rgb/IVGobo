@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 pub const USAGE: &str = "ivgobo info
 ivgobo mcp [absolute-workspace-or-file.ivgobo]
-ivgobo render <source.html|source.svg> <output.mp4|output.mov> <width> <height> <fps> <frame-count> [--start-frame <zero-based-index>] [--format h264|hevc10|prores4444|dxv3] [--mbps <average-Mbit/s>]
+ivgobo render <source.html|source.svg> <output.mp4|output.mov|output.webp> <width> <height> <fps> <frame-count> [--start-frame <zero-based-index>] [--format h264|hevc10|prores4444|dxv3|webp] [--mbps <average-Mbit/s>]
 ivgobo frame  <source.html|source.svg> <output.png> <width> <height> <fps> <frame-index>";
 
 #[derive(Debug, PartialEq)]
@@ -53,7 +53,8 @@ impl Job {
                     Some("hevc10") => "hevc10",
                     Some("prores4444") => "prores4444",
                     Some("dxv3") => "dxv3",
-                    _ => return Err("Expected --format h264, hevc10, prores4444 or dxv3".into()),
+                    Some("webp") => "webp",
+                    _ => return Err("Expected --format h264, hevc10, prores4444, dxv3 or webp".into()),
                 });
             } else {
                 return Err("Unknown or duplicate export option".into());
@@ -63,6 +64,7 @@ impl Job {
             return Err(USAGE.into());
         };
         let (output, extension) = match mode.to_str() {
+            Some("render") if format == Some("webp") => (Output::Movie, "webp"),
             Some("render") => (Output::Movie, if matches!(format, Some("dxv3" | "prores4444")) { "mov" } else { "mp4" }),
             Some("frame") if format.is_some() => return Err("--format applies to movies only".into()),
             Some("frame") if start.is_some() => return Err("--start-frame applies to movies only".into()),
@@ -76,7 +78,7 @@ impl Job {
         if !destination.extension().and_then(|x| x.to_str())
             .is_some_and(|ext| ext.eq_ignore_ascii_case(extension)) {
             if output == Output::Movie && format.is_none() {
-                return Err("Expected .mp4 or choose --format prores4444 or --format dxv3 for .mov".into());
+                return Err("Expected .mp4 or choose --format prores4444 or --format dxv3 for .mov, or --format webp for .webp".into());
             }
             return Err(format!("Expected .{extension} destination"));
         }

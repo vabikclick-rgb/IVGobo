@@ -112,6 +112,7 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
             let ext = match job.output {
                 Output::Still => ".png",
                 Output::Movie if matches!(job.format, "h264" | "hevc10") => ".mp4",
+                Output::Movie if job.format == "webp" => ".webp",
                 Output::Movie => ".mov",
             };
             name(job.destination.as_os_str(), ext)?;
