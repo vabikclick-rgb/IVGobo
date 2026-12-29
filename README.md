@@ -4,11 +4,17 @@
 
 **Turn a description into an editable scene. Render it locally on your Mac.**
 
+IVGobo is a lightweight motion graphics app for Macs with Apple M-series chips. On a **MacBook Air with M2 and 8 GB of unified memory**, we rendered a full minute of animation in **89.4 seconds**.
+
 Ask your AI agent to animate a title, build a 3D product shot or create graphics that follow a soundtrack. The agent writes the scene in code. You can change the timing of a single letter, move the camera or render a series of variations from the same project.
 
 [Build on Mac](#build-from-source) · [Connect an agent](GUIDE.md#connecting) · [Scene guide](GUIDE.md#local-es-modules) · [Python API](python/README.md) · [Report a bug](https://github.com/vabikclick-rgb/IVGobo/issues/new/choose)
 
 > **Pre-release** · The source is ready to build on Apple silicon. The first downloadable release is in preparation.
+
+## A small app with 20 packages built in
+
+The **13.72 MB disk image** contained a **33.63 MB app**, including all 20 graphics packages. Your agent can start working with 3D models, physics, particles and typography without downloading those libraries separately. These sizes come from our 0.36.4-dev test build and exclude your projects and renders.
 
 ## Why IVGobo
 
@@ -26,7 +32,17 @@ Rust runs the command line, validates render requests and manages cancellation a
 
 Your agent can write [Metal shaders](GUIDE.md#metal) and chain fragment and compute passes on the GPU. For example, it can render a scene in Three.js, pass color and depth textures to Metal, then apply depth of field, bloom and a final color grade. IVGobo can keep intermediate results on the GPU and reuse static textures across frames.
 
-> **One minute of animation, 3,000 matching frames.** In a test with three unchanging textures and two Metal passes per frame, reusing the textures cut uploads from 9,000 to 3. Render time fell from **192.1 to 89.4 seconds**. Every decoded frame matched. We measured one full run per mode on IVGobo 0.32.0 with the same scene and export settings.
+### Rendering on an M2 MacBook Air with 8 GB
+
+We rendered the same 60-second animation twice on a MacBook Air. Each frame used three static textures and two Metal passes. Keeping the textures on the GPU more than doubled rendering speed in this scene.
+
+| IVGobo 0.32.0-dev | Upload textures every frame | Reuse textures on the GPU |
+| --- | ---: | ---: |
+| Texture uploads | 9,000 | 3 |
+| Time from MCP request to completion | 192.1 s | **89.4 s** |
+| Frames rendered per second | 15.6 | **33.6** |
+
+**All 3,000 decoded frames matched** across both exports. We ran each mode once with identical export settings. Performance varies with the scene, output settings and Mac.
 
 ## Make your first shot
 
