@@ -13,7 +13,7 @@ The [module registry](modules/registry.json) pins the package versions, file has
 | `pixi.js` | 8.24.0 | [LICENSE](modules/pixi.js-8.24.0/LICENSE) |
 | `matter-js` | 0.20.0 | [LICENSE](modules/matter-js-0.20.0/LICENSE) |
 | `@dimforge/rapier3d-compat` | 0.21.0 | [LICENSE](modules/rapier3d-compat-0.21.0/LICENSE) |
-| `@svgdotjs/svg.js` | 3.2.12 | [LICENSE.txt](modules/svg.js-3.2.12/LICENSE.txt) |
+| `@svgdotjs/svg.js` | 3.2.13 | [LICENSE.txt](modules/svg.js-3.2.13/LICENSE.txt) |
 | `opentype.js` | 2.0.2 | [LICENSE](modules/opentype.js-2.0.2/LICENSE) · [tiny-inflate-1.0.3-LICENSE.txt](modules/opentype.js-2.0.2/tiny-inflate-1.0.3-LICENSE.txt) |
 | `@dimforge/rapier2d-compat` | 0.21.0 | [LICENSE](modules/rapier2d-compat-0.21.0/LICENSE) |
 | `simplex-noise` | 4.0.3 | [LICENSE](modules/simplex-noise-4.0.3/LICENSE) |
@@ -23,7 +23,7 @@ The [module registry](modules/registry.json) pins the package versions, file has
 | `troika-three-utils` | 0.54.0 | [LICENSE](modules/troika-three-utils-0.54.0/LICENSE) |
 | `troika-worker-utils` | 0.54.0 | [LICENSE](modules/troika-worker-utils-0.54.0/LICENSE) |
 | `webgl-sdf-generator` | 1.1.1 | [LICENSE.txt](modules/webgl-sdf-generator-1.1.1/LICENSE.txt) |
-| `bidi-js` | 1.0.3 | [LICENSE.txt](modules/bidi-js-1.0.3/LICENSE.txt) |
+| `bidi-js` | 1.1.0 | [LICENSE.txt](modules/bidi-js-1.1.0/LICENSE.txt) |
 
 ## Native WebP encoder
 
@@ -42,4 +42,4 @@ See [module maintenance](GUIDE.md#package-registry) and the [source restoration 
 
 ## Optional macOS updater
 
-Distribution builds include [Sparkle 2.11.1](https://github.com/sparkle-project/Sparkle/releases/tag/2.11.1). The SDK archive is `Sparkle-2.11.1.tar.xz` (SHA-256 `d1ab0b72bb04127d1bc3c530a65521a69399149c772d18937e4b5a18a73ade98`). Its license and bundled notices are copied to `Contents/Resources/Sparkle-LICENSE.txt`. Sparkle operates in the Mac app. It is separate from the scene module registry.
+Distribution builds include [Sparkle 2.11.2](https://github.com/sparkle-project/Sparkle/releases/tag/2.11.2). The SDK archive is `Sparkle-2.11.2.tar.xz` (SHA-256 `5bf1bedbee125ed4de7fa2499969976ba5bd8e2a5bd0c2e3a6ad8757178ac528`). Its license and bundled notices are copied to `Contents/Resources/Sparkle-LICENSE.txt`. Sparkle operates in the Mac app. It is separate from the scene module registry.

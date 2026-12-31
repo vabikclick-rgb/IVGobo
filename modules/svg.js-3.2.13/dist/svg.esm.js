@@ -1,12 +1,12 @@
 /*!
 * @svgdotjs/svg.js - A lightweight library for manipulating and animating SVG.
-* @version 3.2.12
+* @version 3.2.13
 * https://svgjs.dev/
 *
 * @copyright Wout Fierens <wout@mick-wout.com>
 * @license MIT
 *
-* BUILT: 2026-12-21T14:43:28.000Z
+* BUILT: 2026-12-29T21:39:11.000Z
 */;
 //#region \0rolldown/runtime.js
 var __create = Object.create;
@@ -1089,8 +1089,8 @@ function capitalize(s) {
 function proportionalSize(element, width, height, box) {
 	if (width == null || height == null) {
 		box = box || element.bbox();
-		if (width == null) width = box.width / box.height * height;
-		else if (height == null) height = box.height / box.width * width;
+		if (width == null) width = box.height === 0 ? box.width : box.width / box.height * height;
+		else if (height == null) height = box.width === 0 ? box.height : box.height / box.width * width;
 	}
 	return {
 		width,
@@ -1327,6 +1327,7 @@ var regex_exports = /* @__PURE__ */ __exportAll({
 	isPathLetter: () => isPathLetter,
 	isRgb: () => isRgb,
 	numberAndUnit: () => numberAndUnit,
+	numbers: () => numbers,
 	reference: () => reference,
 	rgb: () => rgb,
 	transforms: () => transforms,
@@ -1342,6 +1343,7 @@ const isHex = /^#[a-f0-9]{3}$|^#[a-f0-9]{6}$/i;
 const isRgb = rgb;
 const isBlank = /^(\s+)?$/;
 const isNumber = /^[+-]?(\d+(\.\d*)?|\.\d+)(e[+-]?\d+)?$/i;
+const numbers = /[+-]?(\d+(\.\d*)?|\.\d+)(e[+-]?\d+)?/gi;
 const isImage = /\.(jpg|jpeg|png|gif|svg)(\?[^=]+.*)?/i;
 const delimiter = /[\s,]+/;
 const isPathLetter = /[MLHVCSQTAZ]/i;
@@ -1968,7 +1970,7 @@ var Matrix = class Matrix {
 		const lam = (a * c + b * d) / determinant;
 		return {
 			scaleX: sx,
-			scaleY: c * sx / (lam * a - b) || d * sx / (lam * b + a),
+			scaleY: determinant / sx,
 			shear: lam,
 			rotate: theta,
 			translateX: e - cx + cx * a + cy * c,
@@ -1992,7 +1994,7 @@ var Matrix = class Matrix {
 		return this.clone().flipO(axis, around);
 	}
 	flipO(axis, around) {
-		return axis === "x" ? this.scaleO(-1, 1, around, 0) : axis === "y" ? this.scaleO(1, -1, 0, around) : this.scaleO(-1, -1, axis, around || axis);
+		return axis === "x" ? this.scaleO(-1, 1, around, 0) : axis === "y" ? this.scaleO(1, -1, 0, around) : this.scaleO(-1, -1, axis, around ?? axis);
 	}
 	init(source) {
 		const base = Matrix.fromArray([
@@ -2003,7 +2005,7 @@ var Matrix = class Matrix {
 			0,
 			0
 		]);
-		source = source instanceof Element ? source.matrixify() : typeof source === "string" ? Matrix.fromArray(source.split(delimiter).map(parseFloat)) : Array.isArray(source) ? Matrix.fromArray(source) : typeof source === "object" && Matrix.isMatrixLike(source) ? source : typeof source === "object" ? new Matrix().transform(source) : arguments.length === 6 ? Matrix.fromArray([].slice.call(arguments)) : base;
+		source = source instanceof Element ? source.matrixify() : typeof source === "string" ? Matrix.fromArray((source.match(numbers) || []).map(parseFloat)) : Array.isArray(source) ? Matrix.fromArray(source) : typeof source === "object" && Matrix.isMatrixLike(source) ? source : typeof source === "object" ? new Matrix().transform(source) : arguments.length === 6 ? Matrix.fromArray([].slice.call(arguments)) : base;
 		this.a = source.a != null ? source.a : base.a;
 		this.b = source.b != null ? source.b : base.b;
 		this.c = source.c != null ? source.c : base.c;
@@ -2236,7 +2238,7 @@ var Box = class Box {
 		return new Box(this);
 	}
 	init(source) {
-		source = typeof source === "string" ? source.split(delimiter).map(parseFloat) : Array.isArray(source) ? source : typeof source === "object" ? [
+		source = typeof source === "string" ? (source.match(numbers) || []).map(parseFloat) : Array.isArray(source) ? source : typeof source === "object" ? [
 			source.left != null ? source.left : source.x,
 			source.top != null ? source.top : source.y,
 			source.width,
@@ -2368,6 +2370,189 @@ registerMethods({ viewbox: {
 register(Box, "Box");
 
 //#endregion
+//#region src/modules/core/defaults.js
+var defaults_exports = /* @__PURE__ */ __exportAll({
+	attrs: () => attrs,
+	noop: () => noop,
+	timeline: () => timeline
+});
+function noop() {}
+const timeline = {
+	duration: 400,
+	ease: ">",
+	delay: 0
+};
+const attrs = {
+	"fill-opacity": 1,
+	"stroke-opacity": 1,
+	"stroke-width": 0,
+	"stroke-linejoin": "miter",
+	"stroke-linecap": "butt",
+	fill: "#000000",
+	stroke: "#000000",
+	opacity: 1,
+	x: 0,
+	y: 0,
+	cx: 0,
+	cy: 0,
+	width: 0,
+	height: 0,
+	r: 0,
+	rx: 0,
+	ry: 0,
+	offset: 0,
+	"stop-opacity": 1,
+	"stop-color": "#000000",
+	"text-anchor": "start"
+};
+
+//#endregion
+//#region src/types/SVGArray.js
+var SVGArray = class extends Array {
+	constructor(...args) {
+		super(...args);
+		this.init(...args);
+	}
+	clone() {
+		return new this.constructor(this);
+	}
+	init(arr) {
+		if (typeof arr === "number") return this;
+		this.length = 0;
+		this.push(...this.parse(arr));
+		return this;
+	}
+	parse(array = []) {
+		if (array instanceof Array) return array;
+		return (array.match(numbers) || []).map(parseFloat);
+	}
+	toArray() {
+		return Array.prototype.concat.apply([], this);
+	}
+	toSet() {
+		return new Set(this);
+	}
+	toString() {
+		return this.join(" ");
+	}
+	valueOf() {
+		const ret = [];
+		ret.push(...this);
+		return ret;
+	}
+};
+
+//#endregion
+//#region src/types/SVGNumber.js
+var SVGNumber = class SVGNumber {
+	constructor(...args) {
+		this.init(...args);
+	}
+	convert(unit) {
+		return new SVGNumber(this.value, unit);
+	}
+	divide(number) {
+		number = new SVGNumber(number);
+		return new SVGNumber(this / number, this.unit || number.unit);
+	}
+	init(value, unit) {
+		unit = Array.isArray(value) ? value[1] : unit;
+		value = Array.isArray(value) ? value[0] : value;
+		this.value = 0;
+		this.unit = unit || "";
+		if (typeof value === "number") this.value = isNaN(value) ? 0 : !isFinite(value) ? value < 0 ? -34e37 : 34e37 : value;
+		else if (typeof value === "string") {
+			unit = value.match(numberAndUnit);
+			if (unit) {
+				this.value = parseFloat(unit[1]);
+				if (unit[5] === "%") this.value /= 100;
+				else if (unit[5] === "s") this.value *= 1e3;
+				this.unit = unit[5];
+			}
+		} else if (value instanceof SVGNumber) {
+			this.value = value.valueOf();
+			this.unit = value.unit;
+		}
+		return this;
+	}
+	minus(number) {
+		number = new SVGNumber(number);
+		return new SVGNumber(this - number, this.unit || number.unit);
+	}
+	plus(number) {
+		number = new SVGNumber(number);
+		return new SVGNumber(this + number, this.unit || number.unit);
+	}
+	times(number) {
+		number = new SVGNumber(number);
+		return new SVGNumber(this * number, this.unit || number.unit);
+	}
+	toArray() {
+		return [this.value, this.unit];
+	}
+	toJSON() {
+		return this.toString();
+	}
+	toString() {
+		return (this.unit === "%" ? Math.round(this.value * 1e8) / 1e6 : this.unit === "s" ? this.value / 1e3 : this.value) + this.unit;
+	}
+	valueOf() {
+		return this.value;
+	}
+};
+
+//#endregion
+//#region src/modules/core/attr.js
+const colorAttributes = /* @__PURE__ */ new Set([
+	"fill",
+	"stroke",
+	"color",
+	"bgcolor",
+	"stop-color",
+	"flood-color",
+	"lighting-color"
+]);
+const hooks = [];
+function registerAttrHook(fn) {
+	hooks.push(fn);
+}
+function getAttribute(node, name) {
+	const value = node.getAttribute(name);
+	return value == null && name === "href" ? node.getAttributeNS(xlink, name) : value;
+}
+function attr(attr, val, ns) {
+	if (attr == null) {
+		attr = {};
+		val = this.node.attributes;
+		for (const node of val) attr[node.nodeName] = isNumber.test(node.nodeValue) ? parseFloat(node.nodeValue) : node.nodeValue;
+		return attr;
+	} else if (attr instanceof Array) return attr.reduce((last, curr) => {
+		last[curr] = this.attr(curr);
+		return last;
+	}, {});
+	else if (typeof attr === "object" && attr.constructor === Object) for (val in attr) this.attr(val, attr[val]);
+	else if (val === null) {
+		if (attr === "href") this.node.removeAttributeNS(xlink, attr);
+		this.node.removeAttribute(attr);
+	} else if (val == null) {
+		val = getAttribute(this.node, attr);
+		return val == null ? attrs[attr] : isNumber.test(val) ? parseFloat(val) : val;
+	} else {
+		val = hooks.reduce((_val, hook) => {
+			return hook(attr, _val, this);
+		}, val);
+		if (typeof val === "number") val = new SVGNumber(val);
+		else if (colorAttributes.has(attr) && Color.isColor(val)) val = new Color(val);
+		else if (val.constructor === Array) val = new SVGArray(val);
+		if (attr === "leading") {
+			if (this.leading) this.leading(val);
+		} else typeof ns === "string" ? this.node.setAttributeNS(ns, attr, val.toString()) : this.node.setAttribute(attr, val.toString());
+		if (this.rebuild && (attr === "font-size" || attr === "x")) this.rebuild();
+	}
+	return this;
+}
+
+//#endregion
 //#region src/types/List.js
 var List = class extends Array {
 	constructor(arr = [], ...args) {
@@ -2438,8 +2623,8 @@ function findReferences(node, attribute, selector = `[${attribute}]`) {
 	const rootNode = node.getRootNode();
 	if (!id || findById(rootNode, id) !== node) return new List();
 	const references = [];
-	if (rootNode.nodeType === 1 && rootNode.matches(selector) && getReferenceId(rootNode.getAttribute(attribute)) === id) references.push(adopt(rootNode));
-	for (const element of rootNode.querySelectorAll(selector)) if (getReferenceId(element.getAttribute(attribute)) === id) references.push(adopt(element));
+	if (rootNode.nodeType === 1 && rootNode.matches(selector) && getReferenceId(getAttribute(rootNode, attribute)) === id) references.push(adopt(rootNode));
+	for (const element of rootNode.querySelectorAll(selector)) if (getReferenceId(getAttribute(element, attribute)) === id) references.push(adopt(element));
 	return new List(references);
 }
 
@@ -2593,183 +2778,6 @@ var EventTarget = class extends Base {
 	removeEventListener() {}
 };
 register(EventTarget, "EventTarget");
-
-//#endregion
-//#region src/modules/core/defaults.js
-var defaults_exports = /* @__PURE__ */ __exportAll({
-	attrs: () => attrs,
-	noop: () => noop,
-	timeline: () => timeline
-});
-function noop() {}
-const timeline = {
-	duration: 400,
-	ease: ">",
-	delay: 0
-};
-const attrs = {
-	"fill-opacity": 1,
-	"stroke-opacity": 1,
-	"stroke-width": 0,
-	"stroke-linejoin": "miter",
-	"stroke-linecap": "butt",
-	fill: "#000000",
-	stroke: "#000000",
-	opacity: 1,
-	x: 0,
-	y: 0,
-	cx: 0,
-	cy: 0,
-	width: 0,
-	height: 0,
-	r: 0,
-	rx: 0,
-	ry: 0,
-	offset: 0,
-	"stop-opacity": 1,
-	"stop-color": "#000000",
-	"text-anchor": "start"
-};
-
-//#endregion
-//#region src/types/SVGArray.js
-var SVGArray = class extends Array {
-	constructor(...args) {
-		super(...args);
-		this.init(...args);
-	}
-	clone() {
-		return new this.constructor(this);
-	}
-	init(arr) {
-		if (typeof arr === "number") return this;
-		this.length = 0;
-		this.push(...this.parse(arr));
-		return this;
-	}
-	parse(array = []) {
-		if (array instanceof Array) return array;
-		return array.trim().split(delimiter).map(parseFloat);
-	}
-	toArray() {
-		return Array.prototype.concat.apply([], this);
-	}
-	toSet() {
-		return new Set(this);
-	}
-	toString() {
-		return this.join(" ");
-	}
-	valueOf() {
-		const ret = [];
-		ret.push(...this);
-		return ret;
-	}
-};
-
-//#endregion
-//#region src/types/SVGNumber.js
-var SVGNumber = class SVGNumber {
-	constructor(...args) {
-		this.init(...args);
-	}
-	convert(unit) {
-		return new SVGNumber(this.value, unit);
-	}
-	divide(number) {
-		number = new SVGNumber(number);
-		return new SVGNumber(this / number, this.unit || number.unit);
-	}
-	init(value, unit) {
-		unit = Array.isArray(value) ? value[1] : unit;
-		value = Array.isArray(value) ? value[0] : value;
-		this.value = 0;
-		this.unit = unit || "";
-		if (typeof value === "number") this.value = isNaN(value) ? 0 : !isFinite(value) ? value < 0 ? -34e37 : 34e37 : value;
-		else if (typeof value === "string") {
-			unit = value.match(numberAndUnit);
-			if (unit) {
-				this.value = parseFloat(unit[1]);
-				if (unit[5] === "%") this.value /= 100;
-				else if (unit[5] === "s") this.value *= 1e3;
-				this.unit = unit[5];
-			}
-		} else if (value instanceof SVGNumber) {
-			this.value = value.valueOf();
-			this.unit = value.unit;
-		}
-		return this;
-	}
-	minus(number) {
-		number = new SVGNumber(number);
-		return new SVGNumber(this - number, this.unit || number.unit);
-	}
-	plus(number) {
-		number = new SVGNumber(number);
-		return new SVGNumber(this + number, this.unit || number.unit);
-	}
-	times(number) {
-		number = new SVGNumber(number);
-		return new SVGNumber(this * number, this.unit || number.unit);
-	}
-	toArray() {
-		return [this.value, this.unit];
-	}
-	toJSON() {
-		return this.toString();
-	}
-	toString() {
-		return (this.unit === "%" ? ~~(this.value * 1e8) / 1e6 : this.unit === "s" ? this.value / 1e3 : this.value) + this.unit;
-	}
-	valueOf() {
-		return this.value;
-	}
-};
-
-//#endregion
-//#region src/modules/core/attr.js
-const colorAttributes = /* @__PURE__ */ new Set([
-	"fill",
-	"stroke",
-	"color",
-	"bgcolor",
-	"stop-color",
-	"flood-color",
-	"lighting-color"
-]);
-const hooks = [];
-function registerAttrHook(fn) {
-	hooks.push(fn);
-}
-function attr(attr, val, ns) {
-	if (attr == null) {
-		attr = {};
-		val = this.node.attributes;
-		for (const node of val) attr[node.nodeName] = isNumber.test(node.nodeValue) ? parseFloat(node.nodeValue) : node.nodeValue;
-		return attr;
-	} else if (attr instanceof Array) return attr.reduce((last, curr) => {
-		last[curr] = this.attr(curr);
-		return last;
-	}, {});
-	else if (typeof attr === "object" && attr.constructor === Object) for (val in attr) this.attr(val, attr[val]);
-	else if (val === null) this.node.removeAttribute(attr);
-	else if (val == null) {
-		val = this.node.getAttribute(attr);
-		return val == null ? attrs[attr] : isNumber.test(val) ? parseFloat(val) : val;
-	} else {
-		val = hooks.reduce((_val, hook) => {
-			return hook(attr, _val, this);
-		}, val);
-		if (typeof val === "number") val = new SVGNumber(val);
-		else if (colorAttributes.has(attr) && Color.isColor(val)) val = new Color(val);
-		else if (val.constructor === Array) val = new SVGArray(val);
-		if (attr === "leading") {
-			if (this.leading) this.leading(val);
-		} else typeof ns === "string" ? this.node.setAttributeNS(ns, attr, val.toString()) : this.node.setAttribute(attr, val.toString());
-		if (this.rebuild && (attr === "font-size" || attr === "x")) this.rebuild();
-	}
-	return this;
-}
 
 //#endregion
 //#region src/elements/Dom.js
@@ -3201,9 +3209,7 @@ function untransform() {
 function matrixify() {
 	return (this.attr("transform") || "").split(transforms).slice(0, -1).map(function(str) {
 		const kv = str.trim().split("(");
-		return [kv[0].trim(), kv[1].split(delimiter).map(function(str) {
-			return parseFloat(str);
-		})];
+		return [kv[0].trim(), (kv[1].match(numbers) || []).map(parseFloat)];
 	}).reverse().reduce(function(matrix, transform) {
 		if (transform[0] === "matrix") return matrix.lmultiply(Matrix.fromArray(transform[1]));
 		return matrix[transform[0]].apply(matrix, transform[1]);
@@ -3526,7 +3532,7 @@ var PointArray = class extends SVGArray {
 	parse(array = [0, 0]) {
 		const points = [];
 		if (array instanceof Array) array = Array.prototype.concat.apply([], array);
-		else array = array.trim().split(delimiter).map(parseFloat);
+		else array = (array.match(numbers) || []).map(parseFloat);
 		if (array.length % 2 !== 0) array.pop();
 		for (let i = 0, len = array.length; i < len; i = i + 2) points.push([array[i], array[i + 1]]);
 		return points;
@@ -3690,6 +3696,8 @@ function makeSetterGetter(k, f) {
 		return this;
 	};
 }
+const bezierAt = (s, p1, p2) => s * (3 * (1 - s) * ((1 - s) * p1 + s * p2) + s * s);
+const bezierSlopeAt = (s, p1, p2) => 3 * ((1 - s) * ((1 - s) * p1 + 2 * s * (p2 - p1)) + s * s * (1 - p2));
 const easing = {
 	"-": function(pos) {
 		return pos;
@@ -3711,7 +3719,22 @@ const easing = {
 			else if (t > 1) if (x2 < 1) return (1 - y2) / (1 - x2) * t + (y2 - x2) / (1 - x2);
 			else if (x1 < 1) return (1 - y1) / (1 - x1) * t + (y1 - x1) / (1 - x1);
 			else return 1;
-			else return 3 * t * (1 - t) ** 2 * y1 + 3 * t ** 2 * (1 - t) * y2 + t ** 3;
+			else {
+				let s = t;
+				if (Math.min(x1, x2) >= 0 && Math.max(x1, x2) <= 1) {
+					let start = 0;
+					let end = 1;
+					for (let i = 0; i < 30; ++i) {
+						const diff = bezierAt(s, x1, x2) - t;
+						if (Math.abs(diff) < 1e-10) break;
+						if (diff < 0) start = s;
+						else end = s;
+						s -= diff / bezierSlopeAt(s, x1, x2);
+						if (s <= start || s >= end) s = (start + end) / 2;
+					}
+				}
+				return bezierAt(s, y1, y2);
+			}
 		};
 	},
 	steps: function(steps, stepPosition = "end") {
@@ -3762,6 +3785,7 @@ var Controller = class extends Stepper {
 		return c.done;
 	}
 	step(current, target, dt, c) {
+		if (typeof current !== "number") return current;
 		return this.stepper(current, target, dt, c);
 	}
 };
@@ -3782,7 +3806,7 @@ var Spring = class extends Controller {
 		this.duration(duration).overshoot(overshoot);
 	}
 	step(current, target, dt, c) {
-		if (typeof current === "string") return current;
+		if (typeof current !== "number") return current;
 		c.done = dt === Infinity;
 		if (dt === Infinity) return target;
 		if (dt === 0) return current;
@@ -3806,7 +3830,7 @@ var PID = class extends Controller {
 		this.p(p).i(i).d(d).windup(windup);
 	}
 	step(current, target, dt, c) {
-		if (typeof current === "string") return current;
+		if (typeof current !== "number") return current;
 		c.done = dt === Infinity;
 		if (dt === Infinity) return target;
 		if (dt === 0) return current;
@@ -4031,7 +4055,7 @@ function pathParser(d, toAbsolute = true) {
 			continue;
 		}
 		if (!isNaN(parseInt(token))) {
-			if (parser.number === "0" || isArcFlag(parser)) {
+			if (isArcFlag(parser)) {
 				parser.inNumber = true;
 				parser.number = token;
 				finalizeNumber(parser, true);
@@ -4100,6 +4124,26 @@ function arrayToString(a) {
 	}
 	return s + " ";
 }
+function scaleArc(rx, ry, rotation, scaleX, scaleY) {
+	if (rotation % 180 === 0 || scaleX === scaleY || !rx || !ry) return [
+		rx * scaleX,
+		ry * scaleY,
+		rotation
+	];
+	const theta = radians(rotation);
+	const a = scaleX * rx * Math.cos(theta);
+	const b = scaleY * rx * Math.sin(theta);
+	const c = -scaleX * ry * Math.sin(theta);
+	const d = scaleY * ry * Math.cos(theta);
+	const p = Math.hypot(a + d, b - c) / 2;
+	const q = Math.hypot(a - d, b + c) / 2;
+	const angle = Math.atan2(b - c, a + d) + Math.atan2(b + c, a - d);
+	return [
+		p + q,
+		Math.abs(p - q),
+		degrees(angle / 2)
+	];
+}
 var PathArray = class extends SVGArray {
 	bbox() {
 		parser().path.setAttribute("d", this.toString());
@@ -4158,8 +4202,10 @@ var PathArray = class extends SVGArray {
 					this[i][6] = (this[i][6] - box.y) * height / box.height + box.y;
 				}
 			} else if (l === "A") {
-				this[i][1] = this[i][1] * width / box.width;
-				this[i][2] = this[i][2] * height / box.height;
+				const [rx, ry, rotation] = scaleArc(this[i][1], this[i][2], this[i][3], width / box.width, height / box.height);
+				this[i][1] = rx;
+				this[i][2] = ry;
+				this[i][3] = rotation;
 				this[i][6] = (this[i][6] - box.x) * width / box.width + box.x;
 				this[i][7] = (this[i][7] - box.y) * height / box.height + box.y;
 			}
@@ -4229,20 +4275,20 @@ var Morphable = class {
 		if (this._type === ObjectBag) result = this._to ? result.align(this._to) : this._from ? result.align(this._from) : result;
 		result = result.toConsumable();
 		this._morphObj = this._morphObj || new this._type();
-		this._context = this._context || Array.apply(null, Array(result.length)).map(Object).map(function(o) {
+		if (!this._context || this._context.length < result.length) this._context = Array.apply(null, Array(result.length)).map(Object).map(function(o) {
 			o.done = true;
 			return o;
 		});
 		return result;
 	}
 };
-var NonMorphable = class {
+var NonMorphable = class NonMorphable {
 	constructor(...args) {
 		this.init(...args);
 	}
 	init(val) {
 		val = Array.isArray(val) ? val[0] : val;
-		this.value = val;
+		this.value = val instanceof NonMorphable ? val.value : val;
 		return this;
 	}
 	toArray() {
@@ -4250,6 +4296,9 @@ var NonMorphable = class {
 	}
 	valueOf() {
 		return this.value;
+	}
+	toString() {
+		return String(this.value);
 	}
 };
 var TransformBag = class TransformBag {
@@ -4314,8 +4363,8 @@ var ObjectBag = class {
 				continue;
 			}
 			if (!other[i + 1]) return this;
-			const defaultObject = new other[i + 1]().toArray();
 			const toDelete = values[i + 2] + 3;
+			const defaultObject = other[i + 1] === NonMorphable ? [new values[i + 1](values.slice(i + 3, i + toDelete))] : new other[i + 1]().toArray();
 			values.splice(i, toDelete, other[i], other[i + 1], other[i + 2], ...defaultObject);
 			i += values[i + 2] + 2;
 		}
@@ -4382,7 +4431,9 @@ function makeMorphable() {
 			const mapper = function(i, index) {
 				return stepper.step(i, to[index], pos, context[index], context);
 			};
-			return this.fromArray(from.map(mapper));
+			const values = from.map(mapper);
+			if (context.every(stepper.done)) return this.fromArray(values.map((v, i) => typeof v === "number" ? v : to[i]));
+			return this.fromArray(values);
 		}
 	});
 }
@@ -5252,7 +5303,6 @@ registerMethods({ Element: {
 		if (this._frameId == null) this._transformationRunners = new RunnerArray().add(new FakeRunner(new Matrix(this)));
 	}
 } });
-const difference = (a, b) => a.filter((x) => !(0, import_includes.default)(b).call(b, x));
 extend(Runner, {
 	attr(a, v) {
 		return this.styleAttr("attr", a, v);
@@ -5271,22 +5321,32 @@ extend(Runner, {
 		if (this._tryRetarget(type, attrs)) return this;
 		let morpher = new Morphable(this._stepper).to(attrs);
 		let keys = Object.keys(attrs);
+		let values = {};
+		let written = {};
 		this.queue(function() {
-			morpher = morpher.from(this.element()[type](keys));
+			const current = this.element()[type](keys);
+			for (const key in written) if (current[key] === written[key]) current[key] = values[key];
+			morpher = morpher.from(current);
 		}, function(pos) {
-			this.element()[type](morpher.at(pos).valueOf());
+			values = morpher.at(pos).valueOf();
+			this.element()[type](values);
+			if (this._isDeclarative) written = this.element()[type](keys);
 			return morpher.done();
 		}, function(newToAttrs) {
-			const differences = difference(Object.keys(newToAttrs), keys);
-			if (differences.length && morpher.from() != null) {
-				const addedFromAttrs = this.element()[type](differences);
-				const oldFromAttrs = new ObjectBag(morpher.from()).valueOf();
-				Object.assign(oldFromAttrs, addedFromAttrs);
-				morpher.from(oldFromAttrs);
-			}
 			const mergedToAttrs = new ObjectBag(morpher.to()).valueOf();
+			const differences = Object.keys(newToAttrs).filter((key) => getClassForType(newToAttrs[key]) !== mergedToAttrs[key]?.constructor);
 			Object.assign(mergedToAttrs, newToAttrs);
-			morpher.to(mergedToAttrs);
+			if (differences.length) {
+				const from = morpher.from();
+				morpher = new Morphable(morpher.stepper()).to(mergedToAttrs);
+				this._history[type].morpher = morpher;
+				written = {};
+				if (from != null) {
+					const oldFromAttrs = new ObjectBag(from).valueOf();
+					const addedFromAttrs = this.element()[type](differences);
+					morpher.from(Object.assign(oldFromAttrs, addedFromAttrs));
+				}
+			} else morpher.to(mergedToAttrs);
 			keys = Object.keys(mergedToAttrs);
 		});
 		this._rememberMorpher(type, morpher);
@@ -5633,19 +5693,22 @@ var Text = class extends Shape {
 		if (this._rebuild) {
 			const self = this;
 			let blankLineOffset = 0;
+			let firstLine = true;
 			const leading = this.dom.leading;
-			this.each(function(i) {
+			this.each(function() {
 				if (isDescriptive(this.node)) return;
 				const fontSize = globals.window.getComputedStyle(this.node).getPropertyValue("font-size");
 				const dy = leading * new SVGNumber(fontSize);
 				if (this.dom.newLined) {
 					this.attr("x", self.attr("x"));
-					if (this.text() === "\n") blankLineOffset += dy;
+					const offset = firstLine ? 0 : dy;
+					if (this.text() === "\n") blankLineOffset += offset;
 					else {
-						this.attr("dy", i ? dy + blankLineOffset : 0);
+						this.attr("dy", offset + blankLineOffset);
 						blankLineOffset = 0;
 					}
 				}
+				firstLine = false;
 			});
 			this.fire("rebuild");
 		}
@@ -5666,7 +5729,7 @@ var Text = class extends Shape {
 			text = "";
 			for (let i = 0, len = children.length; i < len; ++i) {
 				if (children[i].nodeName === "textPath" || isDescriptive(children[i])) {
-					if (i === 0) firstLine = i + 1;
+					if (i === firstLine) firstLine = i + 1;
 					continue;
 				}
 				if (i !== firstLine && children[i].nodeType !== 3 && adopt(children[i]).dom.newLined === true) text += "\n";
@@ -5868,8 +5931,8 @@ function move(x = 0, y = 0, box = this.bbox()) {
 }
 function size(width, height, box = this.bbox()) {
 	const p = proportionalSize(this, width, height, box);
-	const scaleX = p.width / box.width;
-	const scaleY = p.height / box.height;
+	const scaleX = box.width === 0 ? 1 : p.width / box.width;
+	const scaleY = box.height === 0 ? 1 : p.height / box.height;
 	this.children().forEach((child) => {
 		const o = new Point(box).transform(new Matrix(child).inverse());
 		child.scale(scaleX, scaleY, o.x, o.y);

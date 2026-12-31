@@ -2,7 +2,7 @@
 
 [Overview](README.md)
 
-[Download IVGobo 1.1.0](https://github.com/vabikclick-rgb/IVGobo/releases/download/v1.1.0/IVGobo-1.1.0-arm64.dmg) for Apple silicon Macs running macOS 26 or later. Open the disk image and drag IVGobo to Applications.
+[Download IVGobo 1.1.1](https://github.com/vabikclick-rgb/IVGobo/releases/download/v1.1.1/IVGobo-1.1.1-arm64.dmg) for Apple silicon Macs running macOS 26 or later. Open the disk image and drag IVGobo to Applications.
 
 IVGobo renders HTML and SVG scenes on your Mac. Export PNG or WebP, H.264 or HEVC Main 10 MP4, ProRes 422 or 422 HQ MOV, ProRes 4444 MOV with alpha or Resolume DXV3 MOV. HTML scenes can use WebKit, bundled JavaScript modules, WebGPU and native Metal or RealityKit layers.
 
@@ -35,7 +35,7 @@ Builds with Sparkle offer **IVGobo → Check for Updates…**. Use **Automatical
 
 Choose **Later** to keep working. **Update & Restart** downloads the complete app, including the rendering tools and bundled libraries. **Update When Idle** waits for work to finish. Resume or cancel unfinished batches before installing. Keep the app in a writable Applications folder. After an update, reconnect older MCP sessions using the current instructions.
 
-Run the app once before starting a new MCP installation so it can initialize its local update state. Regular local builds omit Sparkle and have no update menu. The distribution build uses the verified Sparkle 2.11.1 SDK directory in `IVGOBO_SPARKLE_SDK` and a public Ed25519 key in `IVGOBO_PUBLIC_KEY`. The build checks the SHA-256 of Sparkle.tar.xz in that directory (or IVGOBO_SPARKLE_ARCHIVE) and uses a fresh extraction. Independent distributors must configure their own identity, key and feed before enabling updates.
+Run the app once before starting a new MCP installation so it can initialize its local update state. Regular local builds omit Sparkle and have no update menu. The distribution build uses the verified Sparkle 2.11.2 SDK directory in `IVGOBO_SPARKLE_SDK` and a public Ed25519 key in `IVGOBO_PUBLIC_KEY`. The build checks the SHA-256 of Sparkle.tar.xz in that directory (or IVGOBO_SPARKLE_ARCHIVE) and uses a fresh extraction. Independent distributors must configure their own identity, key and feed before enabling updates.
 
 ## Projects
 
@@ -554,7 +554,7 @@ Keep the local `modules/ivgobo/Troika.js` and `modules/ivgobo/HarfBuzz.js` adapt
 
 When updating, review the new package, license, dependencies and import paths. Pin the reviewed archive SHA-512 and file SHA-256 values in the manifest, keeping each version in its own directory. Restore and build in a separate copy. Check actual imports, saved projects, playback, timed frames and export before replacing a working build. Keep the previous version available for rollback.
 
-The original MIT notices for [pixi-filters](modules/pixi-filters-6.1.5/LICENSE), [simplex-noise](modules/simplex-noise-4.0.3/LICENSE), [SVG.js](modules/svg.js-3.2.12/LICENSE.txt), [OpenType.js](modules/opentype.js-2.0.2/LICENSE), [tiny-inflate](modules/opentype.js-2.0.2/tiny-inflate-1.0.3-LICENSE.txt), [Three.js](modules/three-0.188.0/LICENSE), [Anime.js](modules/animejs-5.1.0/LICENSE.md), [three.quarks](modules/three.quarks-0.18.0/LICENSE), [quarks.core](modules/quarks.core-0.18.0/LICENSE), [Proton Engine](modules/proton-engine-7.1.5/LICENSE), [tsParticles](modules/tsparticles-4.6.0/LICENSE), [PixiJS](modules/pixi.js-8.24.0/LICENSE) and [Matter.js](modules/matter-js-0.20.0/LICENSE) are included alongside the modules in the application resources. The build also includes the Apache-2.0 licenses for [Rapier 2D](modules/rapier2d-compat-0.21.0/LICENSE) and [Rapier 3D](modules/rapier3d-compat-0.21.0/LICENSE) and [additional PixiJS notices](packaging/PixiJS-8.24.0-NOTICES.txt). Review the notices when updating the bundle.
+The original MIT notices for [pixi-filters](modules/pixi-filters-6.1.5/LICENSE), [simplex-noise](modules/simplex-noise-4.0.3/LICENSE), [SVG.js](modules/svg.js-3.2.13/LICENSE.txt), [OpenType.js](modules/opentype.js-2.0.2/LICENSE), [tiny-inflate](modules/opentype.js-2.0.2/tiny-inflate-1.0.3-LICENSE.txt), [Three.js](modules/three-0.188.0/LICENSE), [Anime.js](modules/animejs-5.1.0/LICENSE.md), [three.quarks](modules/three.quarks-0.18.0/LICENSE), [quarks.core](modules/quarks.core-0.18.0/LICENSE), [Proton Engine](modules/proton-engine-7.1.5/LICENSE), [tsParticles](modules/tsparticles-4.6.0/LICENSE), [PixiJS](modules/pixi.js-8.24.0/LICENSE) and [Matter.js](modules/matter-js-0.20.0/LICENSE) are included alongside the modules in the application resources. The build also includes the Apache-2.0 licenses for [Rapier 2D](modules/rapier2d-compat-0.21.0/LICENSE) and [Rapier 3D](modules/rapier3d-compat-0.21.0/LICENSE) and [additional PixiJS notices](packaging/PixiJS-8.24.0-NOTICES.txt). Review the notices when updating the bundle.
 
 ## Current limits
 

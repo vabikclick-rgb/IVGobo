@@ -1,6 +1,6 @@
 IVGobo · additional notices for SVG support
 
-core-js-pure 3.49.0 · code included in @svgdotjs/svg.js 3.2.12
+core-js-pure 3.49.0 · code included in @svgdotjs/svg.js 3.2.13
 https://github.com/zloirock/core-js/blob/v3.49.0/LICENSE
 
 Copyright (c) 2013–2025 Denis Pushkarev (zloirock.ru)

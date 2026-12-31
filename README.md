@@ -2,9 +2,9 @@
 
 # IVGobo
 
-[![Download IVGobo for Mac](assets/download.svg)](https://github.com/vabikclick-rgb/IVGobo/releases/download/v1.1.0/IVGobo-1.1.0-arm64.dmg)
+[![Download IVGobo for Mac](assets/download.svg)](https://github.com/vabikclick-rgb/IVGobo/releases/download/v1.1.1/IVGobo-1.1.1-arm64.dmg)
 
-**1.1.0** · Apple silicon · macOS 26 or later · 13.91 MB DMG · 33.9 MB installed · [SHA-256](https://github.com/vabikclick-rgb/IVGobo/releases/download/v1.1.0/SHA256SUMS.txt)
+**1.1.1** · Apple silicon · macOS 26 or later · 13.92 MB DMG · 34.0 MB installed · [SHA-256](https://github.com/vabikclick-rgb/IVGobo/releases/download/v1.1.1/SHA256SUMS.txt)
 
 **Turn a description into an editable scene. Render it locally on your Mac.**
 
@@ -24,7 +24,7 @@ Your agent has complete creative freedom to write original code, combine graphic
 
 ## A small app with 20 packages built in
 
-The installed app takes up **33.9 MB**, including 20 packages we selected and tested for 3D graphics, animation, physics, particles and typography.
+The installed app takes up **34.0 MB**, including 20 packages we selected and tested for 3D graphics, animation, physics, particles and typography.
 
 ## Why IVGobo
 

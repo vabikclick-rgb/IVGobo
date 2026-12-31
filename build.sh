@@ -26,9 +26,9 @@ set --
 if [ -n "$sdk" ]; then
     archive=${IVGOBO_SPARKLE_ARCHIVE:-"$sdk/Sparkle.tar.xz"}
     test -f "$archive"
-    pinned=d1ab0b72bb04127d1bc3c530a65521a69399149c772d18937e4b5a18a73ade98
+    pinned=5bf1bedbee125ed4de7fa2499969976ba5bd8e2a5bd0c2e3a6ad8757178ac528
     test "$(shasum -a 256 "$archive" | cut -d ' ' -f 1)" = "$pinned" || {
-        echo "Unexpected Sparkle 2.11.1 archive" >&2
+        echo "Unexpected Sparkle 2.11.2 archive" >&2
         exit 1
     }
     # Use the pinned payload directly. The supplied directory can contain
@@ -37,7 +37,7 @@ if [ -n "$sdk" ]; then
     mkdir "$sdk"
     tar -xf "$archive" -C "$sdk"
     test -f "$sdk/Sparkle.framework/Sparkle"
-    test "$(plutil -extract CFBundleShortVersionString raw "$sdk/Sparkle.framework/Resources/Info.plist")" = 2.11.1
+    test "$(plutil -extract CFBundleShortVersionString raw "$sdk/Sparkle.framework/Resources/Info.plist")" = 2.11.2
     codesign --verify --deep --strict "$sdk/Sparkle.framework"
     test "$(printf '%s' "${IVGOBO_PUBLIC_KEY:?Missing public signing key}" | base64 -D | wc -c)" -eq 32
     set -- --features updates
