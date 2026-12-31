@@ -381,6 +381,17 @@ final class Studio: NSObject, NSWindowDelegate, ObservableObject {
         activate()
     }
 
+    func recoverySnapshot() throws -> (file: ProjectFile, validSettings: Bool) {
+        guard let document else { throw DocumentError.noProject }
+        guard video != nil else { return (document, false) }
+        return (try prepare(), true)
+    }
+
+    func recoveryStillCurrent(_ snapshot:(file:ProjectFile,validSettings:Bool), originalFields:[String]) -> Bool {
+        guard fields == originalFields, let latest = try? recoverySnapshot() else { return false }
+        return latest.validSettings == snapshot.validSettings && latest.file == snapshot.file
+    }
+
     func recoverProject() {
         guard saveError, canChange, let token = session.handle, window.attachedSheet == nil else { return }
         let panel = NSOpenPanel()
@@ -391,19 +402,28 @@ final class Studio: NSObject, NSWindowDelegate, ObservableObject {
         panel.message = "Choose a folder with free space. Includes chat and draft. Media files stay in the original folder. Oversized projects are saved as readable JSON."
         panel.beginSheetModal(for: window) { [weak self] result in
             guard let self, result == .OK, let folder = panel.url, self.session.handle == token,
-                  self.canChange, self.saveError, let document = self.document else { return }
+                  self.canChange, self.saveError else { return }
             do {
-                let file = try self.session.exportRecovery(document, to: folder)
+                let snapshot = try self.recoverySnapshot()
+                let originalFields = self.fields
+                let file = try self.session.exportRecovery(snapshot.file, to: folder)
                 let alert = NSAlert()
                 alert.messageText = "Recovery copy verified"
                 alert.informativeText = file.path + (file.pathExtension == "json" ?
                     "\nThis JSON is for manual recovery. It cannot be opened as a project." : "\nKeep the project near its media to restore links.")
+                if !snapshot.validSettings {
+                    alert.informativeText += "\nInvalid video settings were skipped. The copy uses the last valid settings."
+                }
                 alert.addButton(withTitle: "Keep Editing")
                 alert.addButton(withTitle: "Close Project")
                 self.status = "Recovery copy saved: " + file.lastPathComponent
                 alert.beginSheetModal(for: self.window) { [weak self] choice in
                     guard choice == .alertSecondButtonReturn, let self, self.session.handle == token,
-                          self.document == document, self.canChange else { return }
+                          self.canChange else { return }
+                    guard self.recoveryStillCurrent(snapshot,originalFields:originalFields) else {
+                        self.status = "Project changed since the recovery copy was saved. Keep editing or save a new copy."
+                        return
+                    }
                     self.session.close()
                     self.activate()
                 }
@@ -758,7 +778,7 @@ final class Studio: NSObject, NSWindowDelegate, ObservableObject {
         let job = Process()
         let pipe = Pipe(), log = RenderLog()
         job.executableURL = engine
-        var environment = ProcessInfo.processInfo.environment
+        var environment = childEnvironment()
         environment.removeValue(forKey: "OPENAI_API_KEY")
         environment["IVGOBO_PROGRESS"] = "1"
         job.environment = environment
@@ -787,7 +807,9 @@ final class Studio: NSObject, NSWindowDelegate, ObservableObject {
             let finalProgress = log.snapshot
             let verified = task.terminationStatus == 0 &&
                 log.confirmed([url], format:formatAtStart, frames:expected, width:video.width, height:video.height, fps:video.fps)
-            let portable = verified ? PortableMovie.capture(url) : nil
+            let portable = verified ? PortableMovie.capture(url,
+                fallback:log.metrics?["fallback_origin"] as? JSON,
+                expected:(log.metrics?["fileStamps"] as? [String])?.first) : nil
             let bakeSummary = log.bakeSummary
             let bitrate = (log.metrics?["actual_mbps"] as? Double).map { String(format:"  •  %.2f Mbps", $0) } ?? ""
             DispatchQueue.main.async {

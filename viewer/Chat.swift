@@ -185,6 +185,10 @@ extension Studio {
 
     private func respond(_ start: Prompt, tools: DraftTools, id: UUID, token: ProjectSession.Handle) async throws -> Answer {
         var prompt = start
+        var pendingImage: Int?
+        var pendingDraftFrame: Int?
+        var owner = token.project
+        var ownerFile = session.url?.lastPathComponent
         let source = start.source.map { SceneOffer(html: $0, settings: start.settings, svg:start.sourceIsSVG ? true : nil) }
         var draft: SceneOffer?
         var description = ""
@@ -206,6 +210,15 @@ extension Studio {
                 streaming = chunk.replacingOccurrences(of: start.key, with: "[redacted]")
             }
             try checkSession()
+            if let index = pendingDraftFrame {
+                frameReceipts[index].confirmed = true
+                pendingDraftFrame = nil
+            }
+            if let index = pendingImage {
+                projectActions[index].image = true
+                pendingImage = nil
+                try checkpointActions(id)
+            }
             if let usage = result.usage {
                 // One row per turn, shared with action checkpoints and Stop.
                 if document?.chat.last?.id != id {
@@ -235,7 +248,9 @@ extension Studio {
                 let operation = ["ivgobo_run","ivgobo_project"].contains(name) ? args["operation"] as? String : nil
                 let label = String(name.dropFirst(7)).replacingOccurrences(of:"_",with:" ").capitalized
                 activity = operation.map { "\(label) · \($0.prefix(24))" } ?? label
-                if let intent {
+                if var intent {
+                    intent.projectID = owner
+                    intent.projectFile = ownerFile
                     projectActions.append(intent)
                     try checkpointActions(id)
                 }
@@ -262,6 +277,8 @@ extension Studio {
                               let project=info["project"] as? JSON,let file=project["file"] as? String,
                               let raw=project["id"] as? String,let id=UUID(uuidString:raw),
                               let target=session.media(file), target.path != url.path || id != token.project || pendingDocument != nil {
+                        owner = id
+                        ownerFile = file
                         pendingDocument=ProjectWindowRequest(operation:.open,path:target.path,id:id,
                             previous:ActivityEvent.scope(root,token.project,url.lastPathComponent))
                     }
@@ -280,9 +297,11 @@ extension Studio {
                     projectActions.removeLast()
                 }
                 let action = ProjectAction(tool:name, state:state, runID:runID ?? intent?.runID,
-                                           job:job ?? intent?.job, file:output ?? intent?.file, image:reply.png == nil ? nil : true)
+                                           job:job ?? intent?.job, file:output ?? intent?.file, imagePrepared:reply.png == nil ? nil : true,
+                                           projectID:owner, projectFile:ownerFile)
                 projectActions.append(action)
-                if intent != nil || runID != nil || job != nil { try checkpointActions(id) }
+                if reply.png != nil { pendingImage = projectActions.count - 1 }
+                if intent != nil || runID != nil || job != nil || pendingImage != nil { try checkpointActions(id) }
                 let text = reply.failed ? "Tool error: " + reply.text : reply.text
                 if let png = reply.png {
                     let result: [JSON] = [["type":"input_text","text":text],
@@ -328,6 +347,7 @@ extension Studio {
                     let output: [JSON] = [["type":"input_image", "image_url":"data:image/png;base64," + png, "detail":"high"]]
                     try prompt.respond(to: call, output: output)
                     prompt.frameCount += 1
+                    pendingDraftFrame = frameReceipts.count
                     frameReceipts.append(receipt)
                 } catch ChatIssue.preview {
                     try checkSession()

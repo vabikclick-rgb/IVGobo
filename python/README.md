@@ -23,6 +23,9 @@ This optional `ivgobo_environment` request reads only the installed comparison. 
 
 ## Automatic projects
 
+Use `read(file)` for the whole source, `read_page` or `iter_source` for revision-pinned pages, and `read(file, line=1, count=20)` for a short excerpt.
+A `wait(timeout=...)` deadline includes status replies. Check the same run ID again after a timeout. The optional `Client(rpc_timeout=120)` sets the limit per request in seconds.
+
 Use `Client()` in the task directory or pass the absolute source folder to
 `Client(folder)`. The client stays in that folder. Discovery and listing leave
 the folder untouched. The first environment check, source edit, render or batch
@@ -358,7 +361,7 @@ detail.setOutput(ctx.canvas)
   captured frame at output size. `detail.requestedLayers` lists the names.
   Use a canvas, SVG root or native layer. Each additional file follows
   the main format, clock and dimensions, e.g. `Composite-layer-ink.mov`.
-  PNG and ProRes 4444 preserve alpha. H.264, HEVC and DXV3 DXT1 are opaque.
+  PNG and ProRes 4444 preserve alpha. H.264, HEVC, ProRes 422, ProRes 422 HQ and DXV3 DXT1 are opaque.
   A missing layer fails the job. Preflight checks the full set of names.
 * One job can produce up to 64 files including parts and layers. The
   serialized options for ranges, split, params, layers, media and profile
@@ -427,7 +430,7 @@ Use `tools/call` with name `ivgobo_execute` and an arguments object such as
   A reference adds a dependency. Add other prior IDs in `depends_on`.
 * Render accepts an optional plain `output` filename. Defaults are
   `run_id-step_id.ext`. Use `frame` for PNG or `frames` or `ranges` for movies.
-  Movies use `h264` (MP4), `hevc10` (MP4, default with underlay), `prores4444` (MOV with alpha) or `dxv3`
+  Movies use `h264` (MP4), `hevc10` (MP4, default with underlay), `prores422` or `prores422hq` (MOV), `prores4444` (MOV with alpha) or `dxv3`
   (MOV, DXT1, no alpha, width divisible by 16). Movies need even dimensions.
   Use `format="webp"` for a silent looping WebP with alpha or a still with `frames=1`.
   For example, `app.render("Scene.html", width=1280, height=720, fps=24, frames=96, format="webp")`.
@@ -462,6 +465,10 @@ Use `tools/call` with name `ivgobo_execute` and an arguments object such as
   `frames_written` counts output frames. A worker receipt reports the encoder
   format and codec tag. It does not independently decode the movie.
 * `pause` finishes the current step. `cancel` stops the active renderer.
+  After reconnecting, it can close a paused or interrupted batch in the
+  original project folder even if the input files have changed. A pending
+  publication must finish first. Retiring a verified older checkpoint
+  returns `history` with `recorded_state="cancelled"`.
   Closing stdin pauses the run and stops an active render. Poll until stopped.
   A new connection to the same project and build can `resume` paused,
   cancelled, interrupted or failed runs. Completed steps are retained. One
@@ -515,7 +522,16 @@ print(job["expected_files"])
 
 The first planned file is primary. Poll the job and wait for `done` and `output_ready`. Compact batch starts give `expected_outputs` keyed by step ID. Detailed render steps include their output, additional files and readiness.
 
-For native compositing render only the transparent graphics. Clear each frame. The video travels directly to Metal on its absolute frame clock. The source must be one unrotated, progressive, standard-range AVC or HEVC 4:2:0 track in SDR BT.709, 8 or 10 bits, starting at zero, matching the exact dimensions and integer fps. HDR, unknown formats and other unsupported layouts fail rather than silently converting. The main output is a newly compressed HEVC Main 10 MP4. Encoding is lossy. Separate graphic layers do not include the base video. A graphics-only HEVC export cannot recover precision absent from the original web surface.
+For native compositing, draw the graphics on a transparent surface. If a scene also reads the same still with `detail.image`, the job reports `underlayReadAsImage` in its metrics. That second copy uses the 8-bit web surface. Metal reads the `underlay` directly. Separate graphic layers contain just the overlay. For video, match the dimensions and integer frame rate of a single upright, progressive track starting at zero. Choose HEVC Main 10 for 4:2:0, ProRes 422 or 422 HQ for 4:2:2, and ProRes 4444 for 4:4:4. A matching high-depth sRGB still can also serve as the underlay.
+
+Use `color="bt709"` for SDR (default), `"pq"` for BT.2020 PQ or `"hlg"` for BT.2020 HLG. Match the video transfer function and primaries. For a standalone ProRes 4444 overlay, omitting the color option retains sRGB. Set `color="bt709"` to encode BT.709 explicitly. For BT.709 output, `input_lut` accepts a normalized 3D `.cube` file from `media`. Metal applies the LUT to the underlay before adding the graphics.
+
+```python
+lut = "Grade.cube"
+job = client.render("Overlay.html", width=3840, height=2160, fps=50, frames=250,
+    media=["Camera.mp4", lut], underlay="Camera.mp4", input_lut=lut,
+    format="prores422hq")
+```
 
 `detail.videoFrame` provides an 8-bit sRGB canvas. Higher or unknown depth and HDR require explicit `allow_8bit=True` for this path, including PNG preview. Use only when a lower precision conversion is acceptable. The native underlay is independent of the web rendering API.
 

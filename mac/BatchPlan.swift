@@ -67,6 +67,10 @@ struct BatchStep {
             try BatchFiles.validate(path, extensions: ["html","htm","svg","png","mp4","mov","webp"])
             guard try BatchFiles.stamp(directory.appendingPathComponent(path)).key == row["stamp"] as? String
             else { throw Failure("Saved file changed: \(path)") }
+            if let hash = row["output_hash"] as? String,
+               try batchDigest(BatchFiles.source(directory.appendingPathComponent(path))) != hash {
+                throw Failure("Saved source changed: \(path)")
+            }
         } else if row["name"] as? String != "ivgobo_read" {
             throw Failure("Missing output name")
         }

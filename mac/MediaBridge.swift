@@ -11,6 +11,7 @@ final class MediaBridge: NSObject, WKScriptMessageHandlerWithReply, WKURLSchemeH
     private var readers=[String:AudioAnalysis]()
     var allow8Bit=false
     var underlay:String?
+    private(set) var underlayReadAsImage=false
     private var videos=[String:AVAssetImageGenerator]()
     private var active=0
     private var pending=[URL:Data]()
@@ -108,6 +109,7 @@ final class MediaBridge: NSObject, WKScriptMessageHandlerWithReply, WKURLSchemeH
                 let image:CGImage
                 var actual=0.0
                 if kind=="image" {
+                    if name == underlay { underlayReadAsImage = true }
                     guard let source=CGImageSourceCreateWithURL(url as CFURL,nil),
                           let type=CGImageSourceGetType(source) as String?,
                           [UTType.png,.jpeg,.heic,.heif,.tiff].contains(where:{ $0.identifier==type }),

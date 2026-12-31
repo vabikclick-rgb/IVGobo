@@ -2,9 +2,9 @@
 
 [Overview](README.md)
 
-[Download IVGobo 1.0.1](https://github.com/vabikclick-rgb/IVGobo/releases/download/v1.0.1/IVGobo-1.0.1-arm64.dmg) for Apple silicon Macs running macOS 26 or later. Open the disk image and drag IVGobo to Applications.
+[Download IVGobo 1.1.0](https://github.com/vabikclick-rgb/IVGobo/releases/download/v1.1.0/IVGobo-1.1.0-arm64.dmg) for Apple silicon Macs running macOS 26 or later. Open the disk image and drag IVGobo to Applications.
 
-IVGobo renders HTML and SVG scenes on your Mac. Export PNG or WebP, H.264 or HEVC Main 10 MP4, ProRes 4444 MOV with alpha or Resolume DXV3 MOV. HTML scenes can use WebKit, bundled JavaScript modules, WebGPU and native Metal or RealityKit layers.
+IVGobo renders HTML and SVG scenes on your Mac. Export PNG or WebP, H.264 or HEVC Main 10 MP4, ProRes 422 or 422 HQ MOV, ProRes 4444 MOV with alpha or Resolume DXV3 MOV. HTML scenes can use WebKit, bundled JavaScript modules, WebGPU and native Metal or RealityKit layers.
 
 [Connect an agent](#connecting) · [Use the built-in chat](#built-in-chat) · [Python and batches](python/README.md) · [Choose a workflow](IVGOBO-VS-IVEDITOR.md) · [Third-party notices](THIRD-PARTY.md)
 
@@ -35,7 +35,7 @@ Builds with Sparkle offer **IVGobo → Check for Updates…**. Use **Automatical
 
 Choose **Later** to keep working. **Update & Restart** downloads the complete app, including the rendering tools and bundled libraries. **Update When Idle** waits for work to finish. Resume or cancel unfinished batches before installing. Keep the app in a writable Applications folder. After an update, reconnect older MCP sessions using the current instructions.
 
-Run the app once before starting a new MCP installation so it can initialize its local update state. Regular local builds omit Sparkle and have no update menu. The distribution build uses the verified Sparkle 2.11.1 SDK directory in `IVGOBO_SPARKLE_SDK` and a public Ed25519 key in `IVGOBO_PUBLIC_KEY`. Both are build inputs. Independent distributors must configure their own identity, key and feed before enabling updates.
+Run the app once before starting a new MCP installation so it can initialize its local update state. Regular local builds omit Sparkle and have no update menu. The distribution build uses the verified Sparkle 2.11.1 SDK directory in `IVGOBO_SPARKLE_SDK` and a public Ed25519 key in `IVGOBO_PUBLIC_KEY`. The build checks the SHA-256 of Sparkle.tar.xz in that directory (or IVGOBO_SPARKLE_ARCHIVE) and uses a fresh extraction. Independent distributors must configure their own identity, key and feed before enabling updates.
 
 ## Projects
 
@@ -87,14 +87,20 @@ Playback keys leave text editing alone. Press Escape to leave a field. Looping a
 | Format | CLI and MCP value | Output |
 |---|---|---|
 | MP4 · H.264 | `h264` (default) | Opaque, black matte |
-| MP4 · HEVC Main 10 | `hevc10` | 10-bit 4:2:0 SDR BT.709 via Metal, opaque |
+| MP4 · HEVC Main 10 | `hevc10` | 10-bit 4:2:0, opaque |
+| MOV · ProRes 422 | `prores422` | 10-bit 4:2:2, tag `apcn` |
+| MOV · ProRes 422 HQ | `prores422hq` | 10-bit 4:2:2, tag `apch` |
 | MOV · ProRes 4444 + Alpha | `prores4444` | Apple ProRes 4444, premultiplied alpha, tag `ap4h` |
 | WebP | `webp` | Silent looping animation with alpha. A one-frame export produces a still. |
 | MOV · Resolume DXV3 | `dxv3` | Normal Quality DXT1 without alpha, black matte, tag `DXD3`. Width must be a multiple of 16. |
 
 For WebP use even dimensions and `frames` or `ranges`. Use `frames=1` and `start_frame` for a specific still. The encoder uses lossy 8-bit sRGB color (quality 86), supports transparency and rounds absolute frame times to milliseconds. The animation repeats indefinitely. Browser playback at high frame rates varies. RIFF files must stay below 4 GiB. Omit audio, underlay and bitrate settings.
 
-For transparent video, leave the desired areas transparent in the scene. A painted background stays opaque. Web graphics currently provide 8-bit color and alpha. The ProRes encoder receives premultiplied sRGB pixels. IVGobo checks the decoded alpha of the first frame containing transparency before publishing the video. Pause a ProRes 4444 clip to switch between checkerboard, white and black with the background button beside the time display. The backdrop affects preview only.
+For HEVC Main 10 and ProRes, MCP and Python accept `color` with `bt709` (SDR), `pq` or `hlg` (BT.2020 HDR). Metal maps white graphics to 203 nits for PQ or 75% signal for HLG, following [ITU-R BT.2408](https://www.itu.int/dms_pub/itu-r/opb/rep/R-REP-BT.2408-6-2023-PDF-E.pdf#page=7). Match the color setting to HDR footage. To retain the precision of a movie or a high-depth sRGB still, pass it as a native `underlay` in `media`. The optional `input_lut` applies a 3D `.cube` file to the underlay before compositing for BT.709 output. See [precision and sound](python/README.md#precision-and-sound) for input requirements.
+
+A standalone ProRes 4444 overlay defaults to sRGB. Pass `color="bt709"` for BT.709. When a native underlay is present, all output layers follow the chosen video color setting.
+
+For transparent video, leave the desired areas transparent in the scene. A painted background stays opaque. Web graphics currently provide 8-bit color and alpha. IVGobo checks the decoded alpha of the first frame containing transparency before publishing the video. Pause a ProRes 4444 clip to switch between checkerboard, white and black with the background button beside the time display. The backdrop affects preview only.
 
 DXV3 stores independent BC1 textures without secondary compression. Allow approximately 1.04 MB per frame at 1920×1080 or 4.15 MB at 3840×2160. One minute at 3840×2160 and 24 fps takes 5.97 GB. IVGobo checks available space against the fixed size of all requested DXV3 files, including split ranges and layers. ProRes and H.264 sizes vary by content. An encoder failure or cancellation during rendering leaves the destination unpublished. Existing files are never replaced. IVGobo can play its own DXV3 exports using its built-in reader. Other MOV files use the system player. Export works locally without installing [Resolume](https://resolume.com/support/rendering-to-dxv) or an external encoder. An independent decoder verified the DXV3 track, timestamps and frame order.
 
@@ -206,7 +212,7 @@ Each WebScene keeps the first GLB revision it reads for a given name. The combin
 
 An agent can use `ivgobo_render` with `ranges` to export several intervals in one pass. Set `split` for separate clips and `profile` to identify slow frames, model reads and time spent at each stage. `ivgobo_origin` maps an output frame back to its source revision and time using local file metadata or a verified project record. Since 0.31 the project can retain up to 64 recent primary movie records. Keep the original filenames when moving the folder. A lookup without the local attribute reads the movie to verify its SHA-256 digest. `ivgobo_media` lists project inputs and measures audio windows. A list contains up to 512 entries. Choose a smaller `limit` for shorter replies. While `has_more` is true, send `next_offset` as the next zero-based `offset`. Restart at zero if the folder contents change. In Python, `client.iter_media()` follows the pages. Omit paging arguments when inspecting a named file.
 
-An HTML scene receives optional JSON data in `detail.params`. Pass filenames in `media` to enable `detail.image`, `detail.videoFrame`, `detail.audio`, project fonts and LUTs. The scene can supply named surfaces via `detail.setLayer`. Request `layers` on the job to save them alongside the main output. PNG and ProRes 4444 preserve transparency. Audio analysis provides animation data. Pass `audio` to include sound. Use a transparent scene with `underlay` to composite directly over a [10-bit SDR video](python/README.md#precision-and-sound). See the [Python and scene API](python/README.md#agent-rendering) for examples, limits and timing.
+An HTML scene receives optional JSON data in `detail.params`. Pass filenames in `media` to enable `detail.image`, `detail.videoFrame`, `detail.audio`, project fonts and LUTs. The scene can supply named surfaces via `detail.setLayer`. Request `layers` on the job to save them alongside the main output. PNG and ProRes 4444 preserve transparency. Audio analysis provides animation data. Pass `audio` to include sound. Use a transparent scene with `underlay` to composite directly over a [10-bit video](python/README.md#precision-and-sound). See the [Python and scene API](python/README.md#agent-rendering) for examples, limits and timing.
 
 ### Batches and Python
 

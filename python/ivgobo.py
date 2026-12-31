@@ -1,5 +1,8 @@
 """Local IVGobo API over one stdio MCP connection. Python 3.9+, no dependencies."""
 import base64
+import math
+import os
+import selectors
 import json
 from pathlib import Path
 import subprocess
@@ -73,7 +76,12 @@ def _engine():
 class Client:
     """Use as a context manager. Calls on one client are sequential."""
 
-    def __init__(self, project=None, *, engine=None):
+    def __init__(self, project=None, *, engine=None, rpc_timeout=120):
+        if not math.isfinite(rpc_timeout) or rpc_timeout <= 0:
+            raise ValueError("rpc_timeout must be finite and positive")
+        self.rpc_timeout = rpc_timeout
+        self._deadline = self._pending = None
+        self._buffer = bytearray()
         self.project = Path.cwd() if project is None else Path(project).expanduser().absolute()
         self.engine = Path(engine).expanduser().absolute() if engine else _engine()
         self.process = None
@@ -84,8 +92,15 @@ class Client:
     def __enter__(self):
         if self.process is not None:
             raise Error("Client is already open")
-        self.process = subprocess.Popen([self.engine, "mcp", self.project],
-                                        stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        self._pending = None
+        self._buffer.clear()
+        env = {k: v for k, v in os.environ.items() if k in {
+            "HOME", "USER", "LOGNAME", "PATH", "TMPDIR", "LANG", "TZ", "SHELL", "CFFIXED_USER_HOME",
+            "__CF_USER_TEXT_ENCODING", "IVGOBO_MONITOR", "IVGOBO_MONITOR_CHANNEL", "IVGOBO_UPDATE_LAB_ROOT"
+        } or k.startswith("LC_")}
+        self.process = subprocess.Popen([self.engine, "mcp", self.project], env=env,
+                                        stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0)
+        os.set_blocking(self.process.stdin.fileno(), False)
         try:
             version = "2025-11-25"
             reply = self._rpc("initialize", dict(protocolVersion=version, capabilities={},
@@ -115,28 +130,80 @@ class Client:
                 proc.wait(timeout=20)
             except subprocess.TimeoutExpired:
                 proc.terminate()
-                proc.wait()
+                try:
+                    proc.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait(timeout=3)
 
-    def _send(self, message):
+    def _end(self):
+        stop = time.monotonic() + self.rpc_timeout
+        return min(stop, self._deadline) if self._deadline is not None else stop
+
+    @staticmethod
+    def _ready(stream, event, end):
+        remaining = end - time.monotonic()
+        if remaining > 0:
+            with selectors.DefaultSelector() as poll:
+                poll.register(stream, event)
+                if poll.select(remaining) and time.monotonic() < end:
+                    return
+        raise TimeoutError("IVGobo request timed out")
+
+    def _response(self, end):
+        # Preserve partial lines across timeouts and drain the outstanding reply
+        # before issuing another request on this sequential connection.
+        while True:
+            self._ready(self.process.stdout, selectors.EVENT_READ, end)
+            block = os.read(self.process.stdout.fileno(), 65536)
+            if not block:
+                raise Error("IVGobo disconnected. Reconnect and check the run ID.")
+            if len(self._buffer) + len(block) > 32 * 1024 * 1024:
+                self.process.stdout.close()
+                raise Error("IVGobo response exceeds 32 MiB. Reconnect to check the job.")
+            self._buffer.extend(block)
+            if b"\n" in block:
+                break
+        self.received += len(self._buffer)
+        line, self._buffer = self._buffer, bytearray()
+        msg = json.loads(line)
+        if msg.get("id") != self._pending:
+            raise Error("Invalid response ID")
+        self._pending = None
+        return msg
+
+    def _send(self, message, end=None):
         if self.process is None:
             raise Error("Open the client with a with statement")
+        end = self._end() if end is None else end
         data = json.dumps(message, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
         if len(data) > 4 * 1024 * 1024:
             raise Error("Request exceeds 4 MiB")
-        self.process.stdin.write(data + b"\n")
-        self.process.stdin.flush()
-        self.sent += len(data) + 1
+        view = memoryview(data + b"\n")
+        try:
+            while view:
+                self._ready(self.process.stdin, selectors.EVENT_WRITE, end)
+                try:
+                    sent = os.write(self.process.stdin.fileno(), view)
+                except BlockingIOError:
+                    continue
+                self.sent += sent
+                view = view[sent:]
+        except BaseException:
+            if len(view) != len(data) + 1:
+                self.process.stdin.close()
+            raise
 
     def _rpc(self, method, params):
+        end = self._end()
+        if self._pending is not None:
+            self._response(end)
         self.requests += 1
-        self._send(dict(jsonrpc="2.0", method=method, params=params, id=self.requests))
-        line = self.process.stdout.readline()
-        self.received += len(line)
-        if not line:
-            raise Error("IVGobo disconnected. Reconnect with the same project and check the run ID.")
-        msg = json.loads(line)
-        if msg.get("id") != self.requests or "error" in msg:
-            raise Error(str(msg.get("error", "Invalid response ID")))
+        self._send(dict(jsonrpc="2.0", method=method, params=params, id=self.requests), end)
+        self._pending = self.requests
+        msg = self._response(end)
+        if "error" in msg:
+            raise Error(str(msg["error"]))
         return msg["result"]
 
     def call(self, name, **arguments):
@@ -236,6 +303,8 @@ class Client:
             offset, revision = page["next_offset"], page["revision"]
 
     def read(self, file, **options):
+        if not options:
+            return "".join(self.iter_source(file))
         return self.call("read", file=file, **options)["html"]
 
     def create(self, file, html):
@@ -295,15 +364,29 @@ class Client:
 
     def wait(self, run_id, *, timeout=None, interval=0.25, progress=None, details=True):
         """Poll until stopped. Timing out does not cancel work."""
-        if interval <= 0:
+        if timeout is not None and (not math.isfinite(timeout) or timeout < 0):
+            raise ValueError("timeout must be finite and nonnegative")
+        if not math.isfinite(interval) or interval <= 0:
             raise ValueError("interval must be positive")
         deadline = None if timeout is None else time.monotonic() + timeout
+        def status(details=False):
+            previous, self._deadline = self._deadline, deadline
+            try:
+                if deadline is not None and time.monotonic() >= deadline:
+                    raise TimeoutError(run_id)
+                response = self.status(run_id, details=details)
+                if deadline is not None and time.monotonic() >= deadline:
+                    raise TimeoutError(run_id)
+                return response
+            finally:
+                self._deadline = previous
+
         while True:
-            state = self.status(run_id)
+            state = status()
             if progress is not None:
                 progress(state)
             if state["state"] not in ("running", "pausing", "cancelling"):
-                return self.status(run_id, details=True) if details else state
+                return status(True) if details else state
             delay = interval if deadline is None else min(interval, deadline - time.monotonic())
             if delay <= 0:
                 raise TimeoutError(run_id)

@@ -324,6 +324,7 @@ struct MessageRow: View {
                     HStack(spacing: 6) {
                         Image(systemName: "viewfinder").foregroundStyle(Ink.mint)
                         Text(frame.draft ? "Draft" : "Source")
+                        if frame.confirmed != true { Text("· Delivery unconfirmed") }
                         Text("·  Frame \(frame.frame)  ·  \(frame.width) × \(frame.height)")
                     }.font(.system(size: 11)).monospacedDigit().foregroundStyle(Ink.muted)
                         .help("Rendered from pixel \(frame.x), \(frame.y) for this reply")
@@ -425,10 +426,14 @@ private struct ProjectReceipts: View {
                         HStack {
                             Text(item.tool.replacingOccurrences(of: "ivgobo_", with: "").replacingOccurrences(of: "_", with: " ").capitalized)
                             Spacer()
-                            if item.image == true { Image(systemName:"viewfinder").help("PNG shared with OpenAI") }
+                            if item.imagePrepared == true && item.image == true { Image(systemName:"viewfinder").help("PNG shared with OpenAI") }
+                            else if item.imagePrepared == true || item.image == true { Image(systemName:"viewfinder").help("PNG prepared locally. Delivery unconfirmed.") }
                             if let state = item.state {
                                 Text(state.capitalized).foregroundStyle(state == "failed" ? Ink.warning : Ink.muted)
                             }
+                        }
+                        if let project = item.projectFile {
+                            Text(project).font(.caption).foregroundStyle(Ink.muted).help(item.projectID?.uuidString ?? project)
                         }
                         if let id = item.runID ?? item.job {
                             Text(id).font(.system(size: 10, design: .monospaced)).foregroundStyle(Ink.muted).textSelection(.enabled)
@@ -441,7 +446,9 @@ private struct ProjectReceipts: View {
             } label: {
                 Text(actions.count == 1 ? "1 project action" : "\(actions.count) project actions").foregroundStyle(Ink.mint)
             }
-            if let name = actions.reversed().compactMap(\.file).first(where: {
+            if let name = actions.reversed().filter({
+                $0.belongs(to:studio.document?.id,file:studio.session.url?.lastPathComponent)
+            }).compactMap(\.file).first(where: {
                 ["html","htm","svg","mp4","mov","webp"].contains(($0 as NSString).pathExtension.lowercased())
             }), let url = studio.session.media(name) {
                 Button { studio.open(url) } label: {

@@ -81,7 +81,7 @@ enum AudioMux {
             let base = video.deletingLastPathComponent().appendingPathComponent(".audio-"+UUID().uuidString)
             let temp = base.appendingPathExtension(video.pathExtension)
             // Use a MOV intermediate so edit lists preserve the AAC encoder delay.
-            let sound = base.appendingPathExtension("mov")
+            let sound = base.appendingPathExtension("mix.mov")
             defer {
                 try? FileManager.default.removeItem(at:temp)
                 try? FileManager.default.removeItem(at:sound)
@@ -101,6 +101,9 @@ enum AudioMux {
             let target = copy ? movie : AVMutableComposition()
             var parameters = [AVMutableAudioMixInputParameters]()
             var used = [AVMutableCompositionTrack]()
+            // AVAudioMix only guarantees 0...1. Keep relative gains in that
+            // range and restore the common factor on interleaved float PCM.
+            let scale = max(1.0, sources.map { $0.config.gain }.max() ?? 1.0)
             for source in sources {
                 let offset = CMTime(seconds:source.config.offset,preferredTimescale:48_000)
                 var cursor = CMTime.zero
@@ -122,7 +125,7 @@ enum AudioMux {
                 }
                 if let destination {
                     let param = AVMutableAudioMixInputParameters(track:destination)
-                    param.setVolume(Float(source.config.gain),at:.zero)
+                    param.setVolume(Float(source.config.gain / scale),at:.zero)
                     parameters.append(param)
                     used.append(destination)
                 }
@@ -131,7 +134,7 @@ enum AudioMux {
             if !copy {
                 let mix = AVMutableAudioMix()
                 mix.inputParameters = parameters
-                try await encodeMix(target,tracks:used,mix:mix,to:sound)
+                try await encodeMix(target,tracks:used,mix:mix,scale:Float(scale),to:sound)
                 let audio = localAsset(sound)
                 guard let audioTrack = try await audio.loadTracks(withMediaType:.audio).first,
                       let out = movie.addMutableTrack(withMediaType:.audio,preferredTrackID:kCMPersistentTrackID_Invalid)
@@ -166,11 +169,12 @@ enum AudioMux {
     }
 
     private static func encodeMix(_ asset:AVMutableComposition, tracks:[AVMutableCompositionTrack],
-                                  mix:AVAudioMix, to url:URL) async throws {
+                                  mix:AVAudioMix, scale:Float, to url:URL) async throws {
         let reader = try AVAssetReader(asset:asset)
         let samples = AVAssetReaderAudioMixOutput(audioTracks:tracks,audioSettings:[
             AVFormatIDKey:kAudioFormatLinearPCM,AVSampleRateKey:48000,AVNumberOfChannelsKey:2,
             AVLinearPCMBitDepthKey:32,AVLinearPCMIsFloatKey:true,AVLinearPCMIsNonInterleaved:false])
+        samples.alwaysCopiesSampleData = true
         samples.audioMix = mix
         let writer = try AVAssetWriter(outputURL:url,fileType:.mov)
         let encoder = AVAssetWriterInput(mediaType:.audio,outputSettings:[
@@ -195,6 +199,25 @@ enum AudioMux {
                 guard writer.status == .writing, ProcessInfo.processInfo.systemUptime < deadline
                 else { throw writer.error ?? Failure("Audio encoder stalled") }
                 try await Task.sleep(nanoseconds:2_000_000)
+            }
+            if scale > 1 {
+                guard let block = CMSampleBufferGetDataBuffer(sample),
+                      let desc = CMSampleBufferGetFormatDescription(sample),
+                      let pcm = CMAudioFormatDescriptionGetStreamBasicDescription(desc)?.pointee,
+                      pcm.mFormatID == kAudioFormatLinearPCM, pcm.mFormatFlags & kAudioFormatFlagIsFloat != 0,
+                      pcm.mBitsPerChannel == 32, pcm.mChannelsPerFrame == 2, pcm.mBytesPerFrame == 8,
+                      sample.numSamples > 0, CMBlockBufferGetDataLength(block) == sample.numSamples * 8
+                else { throw Failure("Unexpected audio mixer format") }
+                var values = [Float](repeating:0,count:sample.numSamples * 2)
+                let copied = values.withUnsafeMutableBytes { bytes in
+                    CMBlockBufferCopyDataBytes(block,atOffset:0,dataLength:bytes.count,destination:bytes.baseAddress!)
+                }
+                guard copied == noErr else { throw Failure("Cannot read audio samples") }
+                for i in values.indices { values[i] = max(-1,min(1,values[i] * scale)) }
+                let replaced = values.withUnsafeBytes { bytes in
+                    CMBlockBufferReplaceDataBytes(with:bytes.baseAddress!,blockBuffer:block,offsetIntoDestination:0,dataLength:bytes.count)
+                }
+                guard replaced == noErr else { throw Failure("Cannot apply audio gain") }
             }
             guard encoder.append(sample) else { throw writer.error ?? Failure("Cannot encode audio") }
         }

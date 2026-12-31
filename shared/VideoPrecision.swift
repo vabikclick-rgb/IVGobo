@@ -8,17 +8,21 @@ enum VideoPrecision {
         layout(d)?.depth
     }
 
-    /// Only 4:2:0 with equal luma/chroma precision fits the native x420 path.
-    /// Keep unknown pixel layouts distinguishable from known eight-bit 4:2:0.
-    static func layout(_ d: CMFormatDescription) -> (depth:Int, is420:Bool)? {
+    // ISO chroma_format_idc. Unknown and unequal plane depths stay distinct.
+    static func layout(_ d: CMFormatDescription) -> (depth:Int, chroma:Int)? {
+        switch d.mediaSubType {
+        case .proRes422, .proRes422HQ, .proRes422LT, .proRes422Proxy: return (10,2)
+        case .proRes4444, .proRes4444XQ: return (12,3)
+        default: break
+        }
         let ext = CMFormatDescriptionGetExtensions(d) as? JSON ?? [:]
         let atoms = ext["SampleDescriptionExtensionAtoms"] as? JSON
         if let data = atoms?["hvcC"] as? Data, data.count >= 19, data[0] == 1 {
             let y=data[17] & 7, c=data[18] & 7
-            return (8 + Int(max(y,c)),data[16] & 3 == 1 && y==c)
+            return (8 + Int(max(y,c)),y==c ? Int(data[16] & 3) : -1)
         }
         if let data = atoms?["avcC"] as? Data, data.count >= 12, data[0] == 1 {
-            if [66,77,88].contains(data[1]) { return (8,true) }
+            if [66,77,88].contains(data[1]) { return (8,1) }
             // First AVC sequence parameter set: profile, constraints, level,
             // seq_parameter_set_id, chroma_format_idc, bit_depth_*_minus8.
             guard [100,110,122,244,44,83,86,118,128,138,139,134,135,144].contains(data[1]),
@@ -53,15 +57,15 @@ enum VideoPrecision {
             guard ue() != nil, let chroma=ue(), chroma<=3 else { return nil }
             if chroma==3 { _=bit() }
             guard let y=ue(), let c=ue(), max(y,c)<=6 else { return nil }
-            return (8+max(y,c),chroma==1 && y==c && data[5] & 31 == 1)
+            return (8+max(y,c),y==c && data[5] & 31 == 1 ? chroma : -1)
         }
-        if let depth=ext["BitsPerComponent"] as? Int, (8...16).contains(depth) { return (depth,false) }
+        if let depth=ext["BitsPerComponent"] as? Int, (8...16).contains(depth) { return (depth,-1) }
         return nil
     }
 
     static func needsConsent(_ format: CMFormatDescription) -> Bool {
         let ext=CMFormatDescriptionGetExtensions(format) as? JSON
-        let transfer=ext?["CVImageBufferTransferFunction"] as? String ?? ""
+        let transfer=ext?[kCMFormatDescriptionExtension_TransferFunction as String] as? String ?? ""
         return depth(format) != 8 || transfer.contains("2084") || transfer.contains("HLG")
     }
 
@@ -89,9 +93,13 @@ enum VideoPrecision {
         result["encoded_width"]=size.width
         result["encoded_height"]=size.height
         result["bit_depth"]=depth(f)
-        result["transfer"]=ext?["CVImageBufferTransferFunction"] as? String
-        result["primaries"]=ext?["CVImageBufferColorPrimaries"] as? String
-        result["matrix"]=ext?["CVImageBufferYCbCrMatrix"] as? String
+        if let layout=layout(f) {
+            result["chroma"]=[1:"4:2:0",2:"4:2:2",3:"4:4:4"][layout.chroma]
+        }
+        result["full_range"]=(ext?[kCMFormatDescriptionExtension_FullRangeVideo as String] as? Bool) ?? false
+        result["transfer"]=ext?[kCMFormatDescriptionExtension_TransferFunction as String] as? String
+        result["primaries"]=ext?[kCMFormatDescriptionExtension_ColorPrimaries as String] as? String
+        result["matrix"]=ext?[kCMFormatDescriptionExtension_YCbCrMatrix as String] as? String
         result["video_frame_requires_8bit_consent"]=needsConsent(f)
         return result
     }

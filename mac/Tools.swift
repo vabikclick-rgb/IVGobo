@@ -4,6 +4,13 @@ import Darwin
 
 typealias JSON = [String: Any]
 
+func childEnvironment() -> [String:String] {
+    let keys:Set<String> = ["HOME","USER","LOGNAME","PATH","TMPDIR","LANG","TZ",
+        "CFFIXED_USER_HOME","__CF_USER_TEXT_ENCODING","IVGOBO_MONITOR","IVGOBO_MONITOR_CHANNEL",
+        "IVGOBO_UPDATE_LAB_ROOT","IVGOBO_LAB_PROJECT"]
+    return ProcessInfo.processInfo.environment.filter { keys.contains($0.key) || $0.key.hasPrefix("LC_") }
+}
+
 struct Failure: Error, CustomStringConvertible {
     let description: String
     init(_ message: String) { description = message }
@@ -112,7 +119,7 @@ struct Tool {
                 ["file": s, "html": s]),
             Tool("patch", "Replace one unique literal fragment and save as a new .html or .svg file. Original stays intact.",
                 ["file": s, "to": s, "before": s, "after": s]),
-            Tool("render", "Start one job. Use frame for a zero-based PNG, or frames for a movie length with optional zero-based start_frame. Alternatively pass ordered ranges alone. split writes individual clips. layers adds named outputs. media grants scene access to listed project inputs. params is a JSON object. profile adds slow frames. The scene keeps absolute time. Movies default to h264. For 10-bit SDR BT.709 use underlay and transparent graphics for native Metal composition into hevc10 MP4. videoFrame is 8-bit. Audio is opt-in. expected_files lists planned names, primary first. Wait for done and output before reading. Use webp for a silent looping animation with alpha or frames=1 for a still. Choose prores4444 for alpha or dxv3 for opaque Resolume DXT1 (width divisible by 16). For reconnects, choose a fresh lowercase UUID as job before sending. Poll status by job.",
+            Tool("render", "Start one job. Use frame for a zero-based PNG, or frames for a movie length with optional zero-based start_frame. Alternatively pass ordered ranges alone. split writes individual clips. layers adds named outputs. media grants scene access to listed project inputs. params is a JSON object. profile adds slow frames. The scene keeps absolute time. Movies default to h264. Metal composites underlay and transparent graphics in hevc10, prores422, prores422hq and prores4444. Use color for HDR and input_lut for Log footage. videoFrame is 8-bit. Audio is opt-in. expected_files lists planned names, primary first. Wait for done and output before reading. Use webp for a silent looping animation with alpha or frames=1 for a still. Choose prores4444 for alpha or dxv3 for opaque Resolume DXT1 (width divisible by 16). For reconnects, choose a fresh lowercase UUID as job before sending. Poll status by job.",
                 ["file": s, "width": size, "height": size, "fps": range(1, 240),
                  "job": s, "frame": range(0, 999_999), "frames": range(1, 1_000_000),
                  "start_frame": range(0, 999_999),
@@ -127,7 +134,9 @@ struct Tool {
                           "items":["type":"object","required":["file"],"additionalProperties":false,
                                    "properties":["file":s,"track":range(0,255),"gain":["type":"number","minimum":0,"maximum":4],
                                                  "offset":["type":"number","minimum":-86400,"maximum":86400]] as JSON] as JSON],
-                 "underlay":["type":"string","description":"Video from media behind a transparent scene. Selects hevc10. Match dimensions and fps. Do not draw this video again in JavaScript."],
+                 "underlay":["type":"string","description":"Native movie or sRGB still from media. Match dimensions and movie fps. hevc10 defaults to 4:2:0. Choose prores422, prores422hq or prores4444 for richer chroma."],
+                 "color":["type":"string","enum":["bt709","pq","hlg"],"description":"BT.709 SDR (default), BT.2020 PQ or BT.2020 HLG. Match the source transfer."],
+                 "input_lut":["type":"string","description":"3D .cube in media, converting camera Log to BT.709 before graphic overlays."],
                  "allow_8bit":["type":"boolean","description":"Explicitly allow lower precision for high-depth videoFrame inputs, e.g. for a PNG preview."],
                  "layers":["type":"array","items":s,"maxItems":4],
                  "cache": ["type":"string", "enum":["auto","off","refresh"],
@@ -207,7 +216,7 @@ final class ProjectTools {
         let process = Process()
         process.executableURL = engine
         process.currentDirectoryURL = directory
-        var environment = ProcessInfo.processInfo.environment
+        var environment = childEnvironment()
         environment["IVGOBO_BATCH_STAGE"] = stage
         environment.removeValue(forKey:"OPENAI_API_KEY")
         process.environment = environment
@@ -268,7 +277,10 @@ final class ProjectTools {
                 "graphics": GraphicsAPI.summary,
                 "clock": "window event ivgobo:frame. detail has index, time (seconds), fps, width, height and waitUntil(promise). Sequential from 0 by default. With start_frame, keep advancing state while capture is false. Opt into window.ivgoboSeek = true only for independent frames or fully baked state.",
                 "agentRender": "render: choose frame, frames, or ranges=[{start_frame,frames}] (ordered, split=true for separate clips). H.264 and hevc10 accept mbps (average target, automatic by default). profile=true for slow frames and encoder timings. Status reports stage, frames_done, frames_total, percent, seek_mode and warmup_reason. detail.params receives params. List project filenames in media to enable await detail.image(file), detail.videoFrame(file, seconds=detail.time) returning canvases, and detail.audio(file,{time,samples:2048,bands:32}) returning rms, peak, bands, band_hz. layers requests named detail.setLayer(name,surface) outputs alongside main. Query origin(file,frame) for clip-to-source mapping.",
-                "outputs": ["PNG", "H.264 MP4", "HEVC Main 10 MP4", "ProRes 4444 MOV with alpha", "DXV3 MOV DXT1 without alpha"],
+                "outputs": ["PNG", "H.264 MP4", "HEVC Main 10 MP4", "ProRes 422 MOV", "ProRes 422 HQ MOV", "ProRes 4444 MOV with alpha", "DXV3 MOV DXT1 without alpha", "Animated or still WebP with alpha"],
+                "precision":["formats":["hevc10","prores422","prores422hq","prores4444"],
+                    "color":["bt709","hlg","pq"],"input_lut":"A normalized 3D .cube in media, applied before the overlay with tetrahedral interpolation.",
+                    "still":"Use a matching sRGB still as underlay for high-depth compositing. detail.image returns 8-bit sRGB."],
                 "videoFormats": ExportFormat.allCases.map(\.metadata),
                 "defaultFormat": "h264",
                 "limits": "Use even video dimensions. Add audio explicitly for MP4 or ProRes. For 10-bit video, inspect media, set underlay to the source and render transparent graphics. Avoid videoFrame for high precision. DXV3 requires width divisible by 16. One job per project. Plain .html, .htm or .svg file names. No network dependencies. Keep this process alive until completion."

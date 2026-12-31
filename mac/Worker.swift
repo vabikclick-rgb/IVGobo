@@ -107,8 +107,16 @@ struct Worker {
         else { throw Failure("Inconsistent worker output plan") }
         let directory = models ? URL(fileURLWithPath: FileManager.default.currentDirectoryPath, isDirectory: true) : nil
         let media=try LocalMedia.stamps(options.media,in:directory)
+        // Preserve the historical sRGB path for ordinary SDR overlays. When
+        // explicitly requested, use the same precision encoding on all layers.
+        let native4444 = format == .prores4444 && (settings["color"] != nil || options.underlay != nil)
+        let outputColor = format == .prores4444 && !native4444 ? "srgb" : options.color
         let plate = options.underlay.flatMap { directory?.appendingPathComponent($0) }
-        if let plate { try VideoPrecision.validateContainer(plate) }
+        if let plate, LocalMedia.kind(plate.lastPathComponent)=="video" { try VideoPrecision.validateContainer(plate) }
+        let cube: InputCube? = try options.inputLUT.map { name in
+            guard let directory, let revision=media[name] else { throw Failure("Missing LUT") }
+            return try InputCube(LocalMedia.resource(directory.appendingPathComponent(name),kind:"lut",revision:revision))
+        }
         let inputKey=try options.cacheKey(media)
         let catalog = try ModuleCatalog(engine: URL(fileURLWithPath: args[0]))
         let endFrame=options.end
@@ -139,7 +147,7 @@ struct Worker {
             defer { encoderSetup += clock()-start }
             let length=options.split ? options.spans[group].length : count
             for index in 0..<channels {
-                movies.append(try Movie(url:files[group*channels+index],width:width,height:height,rate:rate,frames:length,format:format,bitrate:target,source:index == 0 ? plate : nil))
+                movies.append(try Movie(url:files[group*channels+index],width:width,height:height,rate:rate,frames:length,format:format,bitrate:target,source:index == 0 ? plate : nil,transfer:options.color,native4444:native4444,cube:index == 0 ? cube : nil))
             }
         }
         try openGroup(0)
@@ -208,7 +216,7 @@ struct Worker {
             if flags.contains("--svg") { libraries.insert("SVG",at:0) }
             else if scene.transfers["rgba"] != nil || scene.transfers["png"] != nil { libraries.insert("Canvas",at:0) }
             let native = scene.nativeStats
-            if format == .hevc10 || (integer(native["compute_passes"]) ?? 0) + (integer(native["fragment_passes"]) ?? 0) > 0 { libraries.append("Metal") }
+            if format == .hevc10 || format.is422 || native4444 || plate != nil || options.color != "bt709" || (integer(native["compute_passes"]) ?? 0) + (integer(native["fragment_passes"]) ?? 0) > 0 { libraries.append("Metal") }
             if (integer(native["reality_draws"]) ?? 0) > 0 { libraries.append("RealityKit") }
             state.libraries = libraries
             if let payload = try? JSONEncoder().encode(state) {
@@ -284,6 +292,7 @@ struct Worker {
         update("publishing", endFrame)
         writeTime += finalize
         let digest=ModuleCatalog.digest(Data(html.utf8))
+        let receiptKey=try options.receiptKey(inputKey,models:scene.modelRevisions)
         var fallbackOrigin: JSON?
         var saved=true
         var outputs=[JSON]()
@@ -306,7 +315,11 @@ struct Worker {
                     rates = row.filter { ["target_mbps","actual_mbps","video_bytes"].contains($0.key) }
                 }
             }
-            if format == .hevc10 { row["bit_depth"]=10; row["color"]="bt709" }
+            if movieJob && format.precision {
+                row["bit_depth"]=format == .prores4444 ? 12 : 10
+                row["color"]=outputColor
+                row["chroma"]=format.chroma
+            }
             if channel == 0 {
                 if !options.audio.isEmpty { row["audio_sources"]=options.audio.count }
                 row["underlay"]=options.underlay
@@ -323,7 +336,7 @@ struct Worker {
             row["modules"]=scene.loadedModules
             row["format"]=movieJob ? format.rawValue : "png"
             row["alpha"]=(!movieJob || format.hasAlpha)
-            if !inputKey.isEmpty { row["inputs_sha256"]=inputKey }
+            if !receiptKey.isEmpty { row["inputs_sha256"]=receiptKey }
             if !ClipOrigin.attach(row,to:files[index]) {
                 saved = false
                 if movieJob && index == 0 { fallbackOrigin = row }
@@ -340,10 +353,16 @@ struct Worker {
                              "steps":endFrame - firstStep, "replayedAfterMiss":flags.contains("--replay"),
                              "captureMs":Int(captureTime*1000), "outputMs":Int(writeTime*1000),
                              "workerPeakMiB":Int(usage.ru_maxrss)/1048576]
-        if format == .hevc10 {
-            metrics["outputBitDepth"]=10
-            metrics["outputTransfer"]="BT.709"
+        if movieJob && format.precision {
+            metrics["outputBitDepth"]=format == .prores4444 ? 12 : 10
+            metrics["outputChroma"]=format.chroma
+            metrics["outputTransfer"]=outputColor=="srgb" ? "sRGB" : options.color=="pq" ? "PQ" : options.color=="hlg" ? "HLG" : "BT.709"
+            metrics["inputLUTSize"]=cube?.side
             metrics["nativeUnderlay"]=plate != nil
+            if scene.underlayReadAsImage {
+                metrics["underlayReadAsImage"]=true
+                metrics["underlayNote"]="The scene also read the native still as 8-bit sRGB using detail.image."
+            }
         }
         metrics["audioSources"]=options.audio.count
         // RSS also counts shared and reclaimable pages. Report the process

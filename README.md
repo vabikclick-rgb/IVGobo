@@ -2,13 +2,13 @@
 
 # IVGobo
 
-[![Download IVGobo for Mac](assets/download.svg)](https://github.com/vabikclick-rgb/IVGobo/releases/download/v1.0.1/IVGobo-1.0.1-arm64.dmg)
+[![Download IVGobo for Mac](assets/download.svg)](https://github.com/vabikclick-rgb/IVGobo/releases/download/v1.1.0/IVGobo-1.1.0-arm64.dmg)
 
-**1.0.1** · Apple silicon · macOS 26 or later · 13.87 MB DMG · 33.8 MB installed · [SHA-256](https://github.com/vabikclick-rgb/IVGobo/releases/download/v1.0.1/SHA256SUMS.txt)
+**1.1.0** · Apple silicon · macOS 26 or later · 13.91 MB DMG · 33.9 MB installed · [SHA-256](https://github.com/vabikclick-rgb/IVGobo/releases/download/v1.1.0/SHA256SUMS.txt)
 
 **Turn a description into an editable scene. Render it locally on your Mac.**
 
-IVGobo is a lightweight motion graphics app for Macs with Apple M-series chips. On a **MacBook Air with M2 and 8 GB of unified memory**, IVGobo exported a minute of Metal animation at 2560 × 1440 and 50 fps in [**25.46 seconds**](BENCHMARKS.md#one-minute-at-1440p50).
+IVGobo is a lightweight motion graphics app for Macs with Apple M-series chips. On a **MacBook Air with M2 and 8 GB of unified memory**, IVGobo 1.0.0 exported a minute of Metal animation at 2560 × 1440 and 50 fps in [**25.46 seconds**](BENCHMARKS.md#one-minute-at-1440p50).
 
 Ask your AI agent to animate a title, build a 3D product shot or create graphics that follow a soundtrack. The agent writes the scene in code. You can change the timing of a single letter, move the camera or render a series of variations from the same project.
 
@@ -24,7 +24,7 @@ Your agent has complete creative freedom to write original code, combine graphic
 
 ## A small app with 20 packages built in
 
-We selected and tested 20 packages for 3D graphics, animation, physics, particles and typography. The installed app takes up **33.8 MB**, including all 20 packages.
+The installed app takes up **33.9 MB**, including 20 packages we selected and tested for 3D graphics, animation, physics, particles and typography.
 
 ## Why IVGobo
 
@@ -93,11 +93,14 @@ The [package registry](GUIDE.md#package-registry) pins each JavaScript and WebAs
 - **PNG** for a still or a transparent frame.
 - **WebP** for looping animations with transparency, website banners and single images.
 - **H.264 MP4** for review and sharing.
-- **HEVC Main 10 MP4** for 10-bit SDR delivery. Use the [native video underlay](python/README.md#precision-and-sound) to keep compatible 10-bit footage out of the 8-bit canvas path.
-- **ProRes 4444 MOV** for transparent graphics over footage in an editor.
+- **HEVC Main 10 MP4** for 10-bit SDR or HDR delivery in PQ or HLG. Use the [native video underlay](python/README.md#precision-and-sound) to keep compatible 10-bit footage out of the 8-bit canvas path.
+- **ProRes 422 and 422 HQ MOV** for 10-bit 4:2:2 masters. Choose 422 HQ for a higher data rate.
+- **ProRes 4444 MOV** for 4:4:4 footage or transparent graphics. All three ProRes options support SDR, PQ and HLG.
 - **DXV3 MOV** for playback in Resolume.
 
-Agents can select or mix audio tracks for H.264, HEVC and ProRes.
+For example, an agent can add animated titles to 10-bit 4:2:2 camera footage and export a ProRes 422 HQ master. Metal composites the titles over the original frames. If you supply a 3D `.cube` LUT for BT.709 output, it affects the footage and leaves the title colors intact.
+
+For H.264, HEVC and ProRes, an agent can select individual audio tracks, adjust levels and timing, or mix several sources.
 
 ## Animated WebP for websites
 

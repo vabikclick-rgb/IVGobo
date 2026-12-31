@@ -14,6 +14,7 @@ final class Playback: ObservableObject {
     private var texture: DXVPreview?
     var isDXV: Bool { texture != nil }
     private var webp: WebPPreview?
+    private var playbackAnchor: Double?
     private var textureTask: Task<Void,Never>?
     @Published private(set) var usesImagePlayer = false
     @Published var poster: NSImage?
@@ -28,6 +29,7 @@ final class Playback: ObservableObject {
     var watching: Bool { playing || playRequested }
 
     var frameIndex: Int {
+        if let webp { return webp.index(at:position) }
         let last = max(0, Int((duration * fps).rounded()) - 1)
         return min(last, max(0, Int(floor(position * fps + 0.0001))))
     }
@@ -112,7 +114,7 @@ final class Playback: ObservableObject {
             usesImagePlayer = true
             dimensions = reader.dimensions
             fps = reader.rate
-            duration = Double(reader.count) / fps
+            duration = reader.duration
             showTexture()
             return
         }
@@ -174,13 +176,14 @@ final class Playback: ObservableObject {
         guard let count = dxv?.layout.frames ?? animation?.count else { return }
         textureTask?.cancel()
         let id = generation, initial = position, start = ProcessInfo.processInfo.systemUptime
+        playbackAnchor = playing ? start - initial : nil
         textureTask = Task { [weak self] in
             var last = -1
             do {
                 while let self, !Task.isCancelled, self.generation == id {
                     let elapsed = ProcessInfo.processInfo.systemUptime - start
                     let t = self.playing ? min(self.duration, initial + elapsed) : initial
-                    let frame = min(count-1, Int(t*self.fps + 1e-8))
+                    let frame = animation?.index(at:t) ?? min(count-1, Int(t*self.fps + 1e-8))
                     if frame != last {
                         let image: CGImage
                         if let animation { image = try await animation.frame(frame) }
@@ -203,7 +206,7 @@ final class Playback: ObservableObject {
                         self.position = self.duration
                         return
                     }
-                    let due = start + Double(frame+1)/self.fps - initial
+                    let due = start + (animation?.ends[frame] ?? Double(frame+1)/self.fps) - initial
                     let delay = max(0.001,due - ProcessInfo.processInfo.systemUptime)
                     try await Task.sleep(nanoseconds:UInt64(delay * 1e9))
                 }
@@ -227,7 +230,13 @@ final class Playback: ObservableObject {
     func pause() {
         playRequested = false
         player.pause()
-        if usesImagePlayer && playing { textureTask?.cancel() }
+        if usesImagePlayer && playing {
+            if let playbackAnchor {
+                position = min(duration,max(0,ProcessInfo.processInfo.systemUptime-playbackAnchor))
+            }
+            self.playbackAnchor = nil
+            textureTask?.cancel()
+        }
         playing = false
         updateStill()
     }
@@ -243,6 +252,11 @@ final class Playback: ObservableObject {
     func step(_ delta: Int) {
         pause()
         if (usesImagePlayer || alphaMovie) && fps > 0 {
+            if let webp {
+                let next = (position >= duration ? webp.count : frameIndex) + delta
+                seek(webp.start(of: min(webp.count - 1, max(0,next))))
+                return
+            }
             let last = max(0, Int((duration * fps).rounded()) - 1)
             let current = position >= duration ? last + 1 : frameIndex
             seek(Double(min(last, max(0, current + delta))) / fps)

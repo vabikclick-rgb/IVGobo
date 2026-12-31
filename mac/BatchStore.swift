@@ -68,7 +68,9 @@ final class BatchStore {
     #if IVGOBO_UPDATE_LAB || IVGOBO_SPARKLE
     private var holdsWriter = false
 
-    private var marker: URL {
+    private var marker: URL { marker(for:identity) }
+
+    private func marker(for identity:String) -> URL {
         let id = String(name.dropLast(5))
         let key = batchDigest(Data((identity + "/" + id).utf8))
         #if IVGOBO_SPARKLE
@@ -88,14 +90,16 @@ final class BatchStore {
         _ = unlink(marker.path)
     }
 
-    func reconcileMarker() {
+    func reconcileMarker(retiring prior:String? = nil) {
         // A crash can leave the marker after a successful terminal checkpoint.
         // Re-read the exact project/build journal under its writer lock before
         // removing anything. Never trust a stale snapshot or history listing.
         let temporary = !holdsWriter
         if temporary && (try? acquire()) == nil { return }
         defer { if temporary { release() } }
-        guard let doc = try? load(name, allowHistory:false),
+        guard let doc = try? load(name, allowHistory:prior != nil),
+              let saved = doc["identity"] as? String, saved == (prior ?? identity),
+              saved == identity || (holdsWriter && matchesFormerBuild(doc)),
               let state = doc["state"] as? String, ["done","cancelled","failed"].contains(state),
               doc["current"] == nil, let rows = doc["rows"] as? [JSON],
               let request = doc["request"] as? JSON, let steps = request["steps"] as? [JSON],
@@ -107,7 +111,7 @@ final class BatchStore {
                   ["done","cancelled","failed","skipped"].contains(status),
                   state != "done" || status == "done" else { return }
         }
-        clearMarker()
+        _ = unlink(marker(for:saved).path)
     }
     #endif
 
@@ -138,6 +142,31 @@ final class BatchStore {
             return try? batchHash(fields)
         })
     }()
+
+    // Only an explicit cancel under the writer lock may retire a checkpoint
+    // from a different build. Recompute its full directory and document binding.
+    // The 1.0.1 release wrote a digest without saving its build fields.
+    private func matchesFormerBuild(_ doc:JSON) -> Bool {
+        guard let saved = doc["identity"] as? String, owner != nil else { return false }
+        var prior = context
+        if let version = doc["writer_version"] as? String, let build = doc["writer_build"] as? String {
+            guard version.utf8.count <= 64, UUID(uuidString:build) != nil else { return false }
+            prior["version"] = version
+            prior["build"] = build
+        } else {
+            prior["version"] = "1.0.1"
+            prior["build"] = "5CB206E2-146E-40BB-A807-09A61AA2597D"
+        }
+        return (try? batchHash(prior)) == saved
+    }
+
+    func loadForCancellation() throws -> JSON? {
+        guard let doc = try load(allowHistory:true) else { return nil }
+        guard doc["identity"] as? String == identity || matchesFormerBuild(doc) else {
+            throw Failure("Cannot confirm the original project folder and build")
+        }
+        return doc
+    }
 
     func load(allowHistory: Bool = false) throws -> JSON? {
         let doc = try load(name, allowHistory: allowHistory)
@@ -216,6 +245,10 @@ final class BatchStore {
 
     func save(_ doc: JSON) throws {
         var checkpoint = doc
+        if doc["identity"] as? String == identity {
+            checkpoint["writer_version"] = context["version"]
+            checkpoint["writer_build"] = context["build"]
+        }
         checkpoint["journal"] = 2
         checkpoint["owner"] = owner
         let data = try JSONSerialization.data(withJSONObject: checkpoint, options: [.withoutEscapingSlashes])

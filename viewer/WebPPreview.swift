@@ -8,6 +8,20 @@ actor WebPPreview {
     let count: Int
     let rate: Double
     let dimensions: String
+    let ends: [Double]
+    nonisolated var duration: Double { ends.last ?? 0 }
+
+    nonisolated func index(at time: Double) -> Int {
+        var left = 0, right = count
+        while left < right {
+            let mid = (left + right) / 2
+            if time + 1e-9 < ends[mid] { right = mid } else { left = mid + 1 }
+        }
+        return min(count - 1, left)
+    }
+    nonisolated func start(of frame: Int) -> Double {
+        frame <= 0 ? 0 : ends[min(frame,count)-1]
+    }
 
     init?(_ url: URL) {
         guard url.isFileURL,
@@ -22,16 +36,18 @@ actor WebPPreview {
         guard (1...1_000_000).contains(count) else { return nil }
         self.source = source
         dimensions = "\(width) × \(height)"
-        let samples = min(count,240)
-        var ms = 0.0
-        for i in 0..<samples {
-            guard let props = CGImageSourceCopyPropertiesAtIndex(source,i,nil) as? [CFString:Any],
-                  let webp = props[kCGImagePropertyWebPDictionary] as? [CFString:Any],
-                  let delay = (webp[kCGImagePropertyWebPUnclampedDelayTime] ?? webp[kCGImagePropertyWebPDelayTime]) as? Double,
-                  delay.isFinite,delay > 0 else { break }
-            ms += delay * 1000
+        var times = [Double]()
+        var ms = 0
+        for i in 0..<count {
+            let props = CGImageSourceCopyPropertiesAtIndex(source,i,nil) as? [CFString:Any]
+            let webp = props?[kCGImagePropertyWebPDictionary] as? [CFString:Any]
+            let interval = (webp?[kCGImagePropertyWebPUnclampedDelayTime] ?? webp?[kCGImagePropertyWebPDelayTime]) as? Double
+            let delay = interval.flatMap { $0.isFinite && $0 > 0 && $0 < 16778 ? $0 : nil }
+            ms += count == 1 ? 1000 : max(1,Int(((delay ?? 1/24) * 1000).rounded()))
+            times.append(Double(ms)/1000)
         }
-        rate = count == 1 ? 1 : (ms > 0 ? min(240,max(1,(Double(samples)*1000/ms).rounded())) : 24)
+        ends = times
+        rate = min(240,max(1,(Double(count)*1000/Double(ms)).rounded()))
     }
 
     func frame(_ i: Int) throws -> CGImage {

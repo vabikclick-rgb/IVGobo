@@ -16,6 +16,8 @@ struct RenderOptions {
     let media: [String]
     let audio: [AudioOptions.Track]
     let underlay: String?
+    let color: String
+    let inputLUT: String?
     let allow8Bit: Bool
     let modelHashes: [String:String]
     let params: JSON
@@ -28,7 +30,7 @@ struct RenderOptions {
     var groups: Int { split ? spans.count : 1 }
     var outputs: Int { groups * (layers.count + 1) }
     var custom: Bool { spans.count > 1 || !layers.isEmpty }
-    static let keys = ["underlay","audio","allow_8bit","params","media","layers","split","profile","ranges","model_hashes"]
+    static let keys = ["underlay","color","input_lut","audio","allow_8bit","params","media","layers","split","profile","ranges","model_hashes"]
     static func parseRanges(_ raw: Any) throws -> [Span] {
         guard let rows = raw as? [JSON], (1...64).contains(rows.count) else {
             throw Failure("Use 1 to 64 ranges")
@@ -85,10 +87,23 @@ struct RenderOptions {
         layers = names
         media = inputs
         underlay = args["underlay"] as? String
+        color = args["color"] as? String ?? "bt709"
+        inputLUT = args["input_lut"] as? String
+        if args["color"] != nil || args["underlay"] != nil || args["input_lut"] != nil {
+            guard args["frame"] == nil, ExportFormat(rawValue:codec)?.precision == true,
+                  ["bt709","pq","hlg"].contains(color), args["color"] == nil || args["color"] is String
+            else { throw Failure("Use bt709, pq or hlg with HEVC Main 10 or ProRes") }
+        }
         if args["underlay"] != nil {
-            guard let name=underlay, inputs.contains(name), LocalMedia.kind(name)=="video",
-                  codec=="hevc10", args["frame"]==nil else {
-                throw Failure("underlay requires an HEVC Main 10 movie and a video filename in media")
+            guard let name=underlay, inputs.contains(name),
+                  ["video","image"].contains(LocalMedia.kind(name) ?? "") else {
+                throw Failure("Select an underlay image or movie listed in media")
+            }
+        }
+        if args["input_lut"] != nil {
+            guard let name=inputLUT, inputs.contains(name), name.lowercased().hasSuffix(".cube"),
+                  let plate=underlay, LocalMedia.kind(plate)=="video", color=="bt709" else {
+                throw Failure("Select a 3D .cube file in media for a video underlay with BT.709 output")
             }
         }
         allow8Bit = args["allow_8bit"] as? Bool ?? false
@@ -117,11 +132,20 @@ struct RenderOptions {
         }
     }
     func ranges(group: Int) -> [Span] { split ? [spans[group]] : spans }
+    func receiptKey(_ sceneKey: String, models: [String:String]) throws -> String {
+        guard !models.isEmpty || !audio.isEmpty else { return sceneKey }
+        let tracks: [JSON] = audio.map { ["file":$0.file,"track":$0.track,"gain":$0.gain,"offset":$0.offset] }
+        let fields: JSON = ["scene":sceneKey, "models":models, "audio":tracks]
+        return ModuleCatalog.digest(try JSONSerialization.data(withJSONObject:fields,options:[.sortedKeys,.withoutEscapingSlashes]))
+    }
+
     func cacheKey(_ stamps:[String:String]) throws -> String {
         guard !params.isEmpty || !stamps.isEmpty || !layers.isEmpty else { return "" }
         var cache:JSON = ["params":params,"media":stamps,"layers":layers]
         cache["allow_8bit"]=allow8Bit
         cache["underlay"]=underlay
+        cache["input_lut"]=inputLUT
+        if color != "bt709" { cache["color"]=color }
         let bytes = try JSONSerialization.data(withJSONObject:cache,options:[.sortedKeys,.withoutEscapingSlashes])
         return ModuleCatalog.digest(bytes)
     }
@@ -220,7 +244,7 @@ enum ClipOrigin {
               let modules=result["modules"] as? [String:String],modules.count<=128,
               modules.allSatisfy({ $0.key.range(of:"^[@a-zA-Z0-9./_-]{1,180}\\z",options:.regularExpression) != nil &&
                   $0.value.range(of:"^[a-zA-Z0-9.+_-]{1,64}\\z",options:.regularExpression) != nil }),
-              let format=result["format"] as? String, ["png","h264","hevc10","prores4444","dxv3","webp"].contains(format),
+              let format=result["format"] as? String, ["png","h264","hevc10","prores422","prores422hq","prores4444","dxv3","webp"].contains(format),
               let width=integer(result["width"]),let height=integer(result["height"]),
               (1...8192).contains(width),(1...8192).contains(height),
               let part=integer(result["part"]),(1...64).contains(part),
@@ -238,6 +262,12 @@ enum ClipOrigin {
         }
         if ["h264","hevc10"].contains(format), let target = result["target_mbps"] as? Double, H264Rate.valid(target) {
             checked["target_mbps"] = target
+        }
+        if let color=result["color"] as? String, ["srgb","bt709","hlg","pq"].contains(color),
+           let codec=ExportFormat(rawValue:format), codec.precision {
+            checked["color"]=color
+            checked["chroma"]=codec.chroma
+            checked["bit_depth"]=codec == .prores4444 ? 12 : 10
         }
         if let input=result["inputs_sha256"] as? String, validDigest(input) { checked["inputs_sha256"]=input }
         if let layer=result["layer"] as? String,

@@ -31,6 +31,7 @@ struct FrameReceipt: Codable, Equatable {
     let frame: Int
     let x, y, width, height: Int
     let draft: Bool
+    var confirmed: Bool?
 }
 
 /// Small, inert receipts for reconnecting to project jobs. No tool arguments or media.
@@ -41,6 +42,13 @@ struct ProjectAction: Codable, Equatable {
     var job: String?
     var file: String?
     var image: Bool?
+    var imagePrepared: Bool?
+    var projectID: UUID?
+    var projectFile: String?
+
+    func belongs(to id:UUID?, file:String?) -> Bool {
+        projectID != nil && projectID == id && projectFile != nil && projectFile == file
+    }
 }
 
 struct ProjectFile: Codable, Equatable {
@@ -372,7 +380,7 @@ final class ProjectSession {
         }
         let reader = ProjectSession()
         try reader.open(target, expectedID: copy.id)
-        guard reader.file == rescue.persistedFile else { throw DocumentError.changed }
+        guard reader.file == rescue.persistedFile, reader.file?.settings == value.settings else { throw DocumentError.changed }
         return target
     }
 

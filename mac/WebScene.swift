@@ -108,6 +108,7 @@ final class WebScene: NSObject, WKNavigationDelegate {
     var modelRevisions: [String:String] { models?.digests ?? [:] }
     var modelStats:JSON { ["reads":models?.readCount ?? 0,"bytes":models?.byteCount ?? 0,"load_ms":(models?.seconds ?? 0)*1000] }
     private let inputs:MediaBridge?
+    var underlayReadAsImage:Bool { inputs?.underlayReadAsImage ?? false }
     var inputStats:JSON {
         ["frames":inputs?.transfers ?? 0,"bytes":inputs?.bytesSent ?? 0,
          "prepare_ms":(inputs?.preparationSeconds ?? 0)*1000]

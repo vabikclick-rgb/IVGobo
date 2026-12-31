@@ -1,5 +1,6 @@
 import Foundation
 import AVFoundation
+import ImageIO
 import Accelerate
 import Darwin
 
@@ -115,6 +116,16 @@ enum LocalMedia {
                 out.merge(stats) { _,x in x }
             } else if args["samples"] != nil || args["bands"] != nil { throw Failure("Set time_ms to analyze audio") }
         } else if args.count != 1 { throw Failure("Choose an audio file for analysis") }
+        if kind(file)=="image", let source=CGImageSourceCreateWithURL(url as CFURL,nil),
+           let info=CGImageSourceCopyPropertiesAtIndex(source,0,nil) as? [CFString:Any] {
+            out["bit_depth"]=info[kCGImagePropertyDepth] as? Int
+            out["profile"]=info[kCGImagePropertyProfileName] as? String
+            out["encoded_width"]=info[kCGImagePropertyPixelWidth] as? Int
+            out["encoded_height"]=info[kCGImagePropertyPixelHeight] as? Int
+            out["image_bridge_bits"]=8
+            if (info[kCGImagePropertyDepth] as? Int ?? 8)>8 { out["precision_path"]="underlay" }
+            guard try stamp(url)==identity else { throw Failure("Image changed during inspection") }
+        }
         if kind(file)=="video" {
             out.merge(try VideoPrecision.describe(url)) { current,_ in current }
             guard try stamp(url)==identity else { throw Failure("Video changed during inspection") }

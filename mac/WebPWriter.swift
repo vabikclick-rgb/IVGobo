@@ -10,6 +10,7 @@ final class WebPWriter {
     private let width, height, fps, total: Int
     private var index = 0
     private var previous = [UInt32]()
+    private var rgba = [UInt32]()
     private(set) var bytes: Int64 = 0
 
     private static func le(_ value: Int, _ count: Int = 3) -> Data {
@@ -50,28 +51,36 @@ final class WebPWriter {
         guard index < total, image.width == width, image.height == height else {
             throw Failure("Invalid WebP frame")
         }
-        var rgba = [UInt32](repeating:0,count:width*height)
+        if rgba.isEmpty { rgba = [UInt32](repeating:0,count:width*height) }
         try rgba.withUnsafeMutableBytes { raw in
             guard let ctx = CGContext(data:raw.baseAddress,width:width,height:height,bitsPerComponent:8,
                 bytesPerRow:width*4,space:CGColorSpace(name:CGColorSpace.sRGB)!,
                 bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue)
             else { throw Failure("Cannot prepare WebP pixels") }
+            ctx.setBlendMode(.copy)
             ctx.draw(image,in:CGRect(x:0,y:0,width:width,height:height))
         }
         // libwebp expects straight RGBA. Align the crop to a 16-pixel VP8 block
         // so unchanged edges do not jump between different chroma grids.
         var x0=width, y0=height, x1=0, y1=0
-        for i in rgba.indices {
-            let v=rgba[i], a=v >> 24
-            if a > 0 && a < 255 {
-                let r=((v & 255)*255 + a/2)/a
-                let g=(((v >> 8) & 255)*255 + a/2)/a
-                let b=(((v >> 16) & 255)*255 + a/2)/a
-                rgba[i] = min(r,255) | (min(g,255)<<8) | (min(b,255)<<16) | (a<<24)
-            }
-            if index > 0 && rgba[i] != previous[i] {
-                let x=i%width, y=i/width
-                x0=min(x0,x); y0=min(y0,y); x1=max(x1,x+1); y1=max(y1,y+1)
+        // Compare premultiplied rows first. A static row costs one vectorized
+        // compare, independent of the number of translucent pixels on it.
+        if index > 0 {
+            previous.withUnsafeBufferPointer { old in
+                rgba.withUnsafeBufferPointer { new in
+                    let a = old.baseAddress!, b = new.baseAddress!
+                    for y in 0..<height {
+                        let start = y*width
+                        if memcmp(a+start,b+start,width*4) == 0 { continue }
+                        y0=min(y0,y); y1=y+1
+                        var x=0
+                        while x < x0 && a[start+x] == b[start+x] { x += 1 }
+                        x0=min(x0,x)
+                        x=width
+                        while x > x1 && a[start+x-1] == b[start+x-1] { x -= 1 }
+                        x1=max(x1,x)
+                    }
+                }
             }
         }
         let same = index > 0 && x1 == 0
@@ -79,6 +88,32 @@ final class WebPWriter {
         if same { x0=0; y0=0; x1=1; y1=1; rgba[0]=0 }
         x0 &= ~15; y0 &= ~15
         let w=x1-x0, h=y1-y0
+        if !same {
+            if total > 1 {
+                if previous.isEmpty { previous = [UInt32](repeating:0,count:width*height) }
+                // Preserve the raw canvas before straightening the changed area.
+                previous.withUnsafeMutableBufferPointer { old in
+                    rgba.withUnsafeBufferPointer { new in
+                        for y in y0..<y1 {
+                            let start=y*width+x0
+                            old.baseAddress!.advanced(by:start).update(from:new.baseAddress!+start,count:w)
+                        }
+                    }
+                }
+            }
+            rgba.withUnsafeMutableBufferPointer { pixels in
+                for y in y0..<y1 {
+                    for i in (y*width+x0)..<(y*width+x1) {
+                        let v=pixels[i], a=v >> 24
+                        if a == 0 || a == 255 { continue }
+                        let r=((v & 255)*255 + a/2)/a
+                        let g=(((v >> 8) & 255)*255 + a/2)/a
+                        let b=(((v >> 16) & 255)*255 + a/2)/a
+                        pixels[i] = min(r,255) | (min(g,255)<<8) | (min(b,255)<<16) | (a<<24)
+                    }
+                }
+            }
+        }
         var out: UnsafeMutablePointer<UInt8>?
         let length = rgba.withUnsafeBytes { buffer in
             WebPEncodeRGBA(buffer.bindMemory(to:UInt8.self).baseAddress! + (y0*width+x0)*4,
@@ -103,7 +138,6 @@ final class WebPWriter {
             frame.append(same ? 0 : 2)
             try write(frame)
             try write(encoded[start...])
-            if !same { previous=rgba }
         }
         index += 1
     }

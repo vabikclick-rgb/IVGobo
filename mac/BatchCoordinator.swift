@@ -50,7 +50,7 @@ final class BatchCoordinator {
                 start takes the same steps as ivgobo_execute and returns immediately. Compact starts include expected_outputs. \
                 Other operations take run_id. Wait for output_ready on render steps in details=true. \
                 A history status is read-only. Check recorded_state and details for output verification. Do not resume it. \
-                Poll status with optional details=true. Pause after this step, cancel now or resume unfinished work. \
+                Poll status with optional details=true. Pause after this step, cancel now or resume unfinished work. After reconnecting, cancel a stopped run even if its inputs changed. \
                 Closing the client pauses the run. After a crash, resume the same run to finish publishing prepared files. Use result with step for one receipt or read text. \
                 Use image with step for a PNG, optionally cropped with x,y,width,height.
                 """, run, optional: run.keys.filter { $0 != "operation" })
@@ -65,12 +65,19 @@ final class BatchCoordinator {
         }
         let keys = ["state","revision","elapsed_ms","current","frame_total","frame_progress","detail","project_warning"] + RenderProgress.keys
         var body = doc.filter { keys.contains($0.key) }
+        let failedAtExecution = rows.first { $0["state"] as? String == "failed" }
         // Recheck terminal receipts without rewriting the recoverable checkpoint.
         if !["running","pausing","cancelling"].contains(doc["state"] as? String ?? "") {
             for i in rows.indices where rows[i]["state"] as? String == "done" &&
-                                        rows[i]["name"] as? String == "ivgobo_render" {
-                do { try BatchStep.verifyPublished(rows[i], directory: tools.directory) }
+                                        ["ivgobo_render","ivgobo_create","ivgobo_patch"].contains(rows[i]["name"] as? String ?? "") {
+                do {
+                    try BatchStep.verifyPublished(rows[i], directory: tools.directory)
+                    rows[i]["verified"] = true
+                }
                 catch {
+                    rows[i]["verified"] = false
+                    rows[i]["recorded_state"] = "done"
+                    body["recorded_state"] = doc["state"]
                     rows[i]["state"] = "failed"
                     rows[i]["detail"] = String(describing: error)
                     if body["state"] as? String == "done" { body["state"] = "failed" }
@@ -81,7 +88,15 @@ final class BatchCoordinator {
         body["total"] = rows.count
         body["counts"] = Dictionary(grouping: rows, by: { $0["state"] as? String ?? "unknown" }).mapValues(\.count)
         body["completed"] = rows.filter { $0["state"] as? String == "done" }.count
-        if let error = rows.first(where: { $0["state"] as? String == "failed" }) {
+        // A finalization failure can affect the entire batch without any
+        // failed step. Keep that cause when a later file check also fails.
+        let generalFailure = doc["state"] as? String == "failed" && doc["detail"] != nil
+        let changed = rows.first { $0["verified"] as? Bool == false }
+        if let changed {
+            body["verification_detail"] = changed["detail"]
+            body["verification_step"] = changed["id"]
+        }
+        if let error = failedAtExecution ?? (generalFailure ? nil : changed) {
             body["failed_step"] = error["id"]
             body["detail"] = error["detail"]
         }
@@ -126,7 +141,8 @@ final class BatchCoordinator {
                     step["output"] = file
                     step["available"] = (try? BatchFiles.stamp(tools.directory.appendingPathComponent(file))) != nil
                 }
-                step["verified"] = (try? BatchStep.verifyPublished(row, directory: tools.directory)) != nil
+                let canVerify = name == "ivgobo_render" || row["output_hash"] is String
+                step["verified"] = canVerify && (try? BatchStep.verifyPublished(row, directory: tools.directory)) != nil
             }
             steps.append(step)
         }
@@ -219,12 +235,12 @@ final class BatchCoordinator {
         guard store.identity == identity else { throw Failure("Project changed") }
         var release = false
         defer { if release { store.release() } }
-        if op == "start" || op == "resume" {
+        if op == "start" || op == "resume" || op == "cancel" {
             try store.acquire()
             release = true
         }
-        var previous = try store.load(allowHistory: op == "status")
-        if let doc = previous, doc["identity"] as? String != identity {
+        var previous = try op == "cancel" ? store.loadForCancellation() : store.load(allowHistory: op == "status")
+        if op != "cancel", let doc = previous, doc["identity"] as? String != identity {
             return try history(doc, id: id, details: details)
         }
         if var doc = previous {
@@ -250,6 +266,49 @@ final class BatchCoordinator {
             switch op {
             case "status": return try summary(doc, details: details)
             case "image","result": return try retrieve(doc, args, image: op == "image")
+            case "cancel":
+                // The writer lock excludes every other publisher. Retire only a
+                // checkpoint with no pending publication, even if its inputs changed.
+                if release, doc["state"] as? String == "done" {
+                    let lease = try UpdateLease.work(tools.engine)
+                    defer { withExtendedLifetime(lease) {} }
+                    guard try BatchStore.identity(tools,version) == identity else { throw Failure("Project changed") }
+                    #if IVGOBO_SPARKLE || IVGOBO_UPDATE_LAB
+                    store.reconcileMarker(retiring:doc["identity"] as? String)
+                    #endif
+                    if doc["identity"] as? String != identity { return try history(doc,id:id,details:details) }
+                    return try summary(doc,details:details)
+                }
+                guard release, let state = doc["state"] as? String,
+                      ["paused","interrupted","failed","cancelled"].contains(state),
+                      var rows = doc["rows"] as? [JSON], !rows.isEmpty,
+                      let request = doc["request"] as? JSON, let steps = request["steps"] as? [JSON],
+                      steps.count == rows.count, doc["current"] == nil else {
+                    throw Failure("Only stopped batches can be cancelled here")
+                }
+                for i in rows.indices {
+                    guard let id = rows[i]["id"] as? String, id == steps[i]["id"] as? String,
+                          let tool = rows[i]["name"] as? String, tool == steps[i]["name"] as? String,
+                          rows[i]["publication_id"] == nil, let status = rows[i]["state"] as? String,
+                          ["done","cancelled","failed","skipped","pending"].contains(status)
+                    else { throw Failure("Resume to finish publication before cancelling") }
+                    if status == "pending" { rows[i]["state"] = "cancelled" }
+                }
+                let lease = try UpdateLease.work(tools.engine)
+                defer { withExtendedLifetime(lease) {} }
+                guard try BatchStore.identity(tools, version) == identity else { throw Failure("Project changed") }
+                if state != "cancelled" {
+                    doc["rows"] = rows
+                    doc["state"] = "cancelled"
+                    try store.save(doc)
+                }
+                #if IVGOBO_SPARKLE || IVGOBO_UPDATE_LAB
+                store.reconcileMarker(retiring:doc["identity"] as? String)
+                #endif
+                if doc["identity"] as? String != identity {
+                    return try history(doc, id:id, details:details)
+                }
+                return try summary(doc, details: details)
             case "resume":
                 guard let saved = doc["request"] as? JSON else { throw Failure("Invalid checkpoint") }
                 request = saved

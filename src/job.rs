@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 pub const USAGE: &str = "ivgobo info
 ivgobo mcp [absolute-workspace-or-file.ivgobo]
-ivgobo render <source.html|source.svg> <output.mp4|output.mov|output.webp> <width> <height> <fps> <frame-count> [--start-frame <zero-based-index>] [--format h264|hevc10|prores4444|dxv3|webp] [--mbps <average-Mbit/s>]
+ivgobo render <source.html|source.svg> <output.mp4|output.mov|output.webp> <width> <height> <fps> <frame-count> [--start-frame <zero-based-index>] [--format h264|hevc10|prores422|prores422hq|prores4444|dxv3|webp] [--mbps <average-Mbit/s>]
 ivgobo frame  <source.html|source.svg> <output.png> <width> <height> <fps> <frame-index>";
 
 #[derive(Debug, PartialEq)]
@@ -51,10 +51,12 @@ impl Job {
                 format = Some(match value.to_str() {
                     Some("h264") => "h264",
                     Some("hevc10") => "hevc10",
+                    Some("prores422") => "prores422",
+                    Some("prores422hq") => "prores422hq",
                     Some("prores4444") => "prores4444",
                     Some("dxv3") => "dxv3",
                     Some("webp") => "webp",
-                    _ => return Err("Expected --format h264, hevc10, prores4444, dxv3 or webp".into()),
+                    _ => return Err("Expected --format h264, hevc10, prores422, prores422hq, prores4444, dxv3 or webp".into()),
                 });
             } else {
                 return Err("Unknown or duplicate export option".into());
@@ -65,7 +67,7 @@ impl Job {
         };
         let (output, extension) = match mode.to_str() {
             Some("render") if format == Some("webp") => (Output::Movie, "webp"),
-            Some("render") => (Output::Movie, if matches!(format, Some("dxv3" | "prores4444")) { "mov" } else { "mp4" }),
+            Some("render") => (Output::Movie, if matches!(format, Some("dxv3" | "prores422" | "prores422hq" | "prores4444")) { "mov" } else { "mp4" }),
             Some("frame") if format.is_some() => return Err("--format applies to movies only".into()),
             Some("frame") if start.is_some() => return Err("--start-frame applies to movies only".into()),
             Some("frame") => (Output::Still, "png"),

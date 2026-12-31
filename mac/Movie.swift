@@ -21,7 +21,7 @@ final class Movie {
     var prepareSeconds: Double { precision?.prepareSeconds ?? system?.prepareSeconds ?? 0 }
     private var now: Double { ProcessInfo.processInfo.systemUptime }
 
-    init(url:URL,width:Int,height:Int,rate:Int,frames:Int,format:ExportFormat,bitrate:Int? = nil,source:URL? = nil) throws {
+    init(url:URL,width:Int,height:Int,rate:Int,frames:Int,format:ExportFormat,bitrate:Int? = nil,source:URL? = nil,transfer:String = "bt709",native4444:Bool = false,cube:InputCube? = nil) throws {
         self.width = width
         self.height = height
         let layout = DXVLayout(width:width,height:height,fps:rate,frames:frames)
@@ -34,8 +34,8 @@ final class Movie {
         if let available, available < minimum {
             throw Failure("Not enough disk space for this export. Need at least \(minimum) bytes.")
         }
-        precision = format == .hevc10 ? try PrecisionMovie(url:url,width:width,height:height,rate:rate,
-            frames:frames,source:source,bitrate:bitrate ?? H264Rate.automatic(width,height)) : nil
+        precision = (format == .hevc10 || format.is422 || (native4444 && format == .prores4444) || source != nil || transfer != "bt709") ? try PrecisionMovie(url:url,width:width,height:height,rate:rate,
+            frames:frames,source:source,bitrate:bitrate,format:format,transfer:transfer,cube:cube) : nil
         webp = format == .webp ? try WebPWriter(url:url,width:width,height:height,fps:rate,total:frames) : nil
         if precision != nil || webp != nil {
             dxv=nil
@@ -92,7 +92,7 @@ final class Movie {
 }
 
 @MainActor
-private final class SystemMovie {
+final class SystemMovie {
     private let alpha: Bool
     private let tagInputColor: Bool
     private let url: URL
@@ -298,6 +298,11 @@ private final class SystemMovie {
         if let bytes = try? await track.load(.totalSampleDataLength), bytes > 0 {
             videoBytes = bytes
         }
+        try Self.verifyAlpha(alphaReference,asset:asset,track:track,width:width,height:height,fps:fps)
+    }
+
+    static func verifyAlpha(_ alphaReference:(index:Int64,plane:Data)?,asset:AVAsset,track:AVAssetTrack,
+                            width:Int,height:Int,fps:Int32) throws {
         // AVFoundation can omit containsAlphaChannel for opaque content.
         // Verify pixels of the first frame that actually contains transparency.
         if let ref = alphaReference {

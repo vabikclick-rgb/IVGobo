@@ -133,7 +133,7 @@ actor ProjectAgent {
             server.executableURL = engine
             server.arguments = ["mcp",document.path]
             server.currentDirectoryURL = document.deletingLastPathComponent()
-            var environment = ProcessInfo.processInfo.environment
+            var environment = childEnvironment()
             environment.removeValue(forKey:"OPENAI_API_KEY")
             server.environment = environment
             server.standardInput = input

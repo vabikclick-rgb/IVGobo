@@ -145,6 +145,7 @@ final class BatchJob: @unchecked Sendable {
                 }
                 row["additional_stamps"]=stamps
             }
+            if let hash=step.outputHash { row["output_hash"]=hash }
             row["stamp"] = stamp.key
             row["bytes"] = stamp.bytes
             try step.verify(row, directory: staged)

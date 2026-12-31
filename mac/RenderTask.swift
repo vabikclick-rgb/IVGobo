@@ -71,7 +71,7 @@ final class RenderTask: @unchecked Sendable {
         count = last
         startFrame = single == nil ? plan.start : 0
         output = outputName ?? (id + (single == nil ? "-"+format.rawValue+"."+format.ext : ".png"))
-        var environment = ProcessInfo.processInfo.environment
+        var environment = childEnvironment()
         environment.removeValue(forKey:"OPENAI_API_KEY")
         names = try plan.names(output)
         _ = try LocalMedia.stamps(plan.media,in:directory)
@@ -147,7 +147,7 @@ final class RenderTask: @unchecked Sendable {
         }
         var status = collect()
         guard let state = status["state"] as? String, !["running","stopping"].contains(state) else { return status }
-        do { try journal?.finish(state,stamps:confirmedStamps) }
+        do { try journal?.finish(state,stamps:confirmedStamps, detail:status["detail"] as? String) }
         catch {
             status["state"] = "interrupted"
             status["detail"] = "Cannot confirm the job on disk. Check the output before retrying."
@@ -324,6 +324,7 @@ final class SingleJournal {
         let frame, frames: Int?
         var state: String
         var stamps: [String]?
+        var detail: String?
     }
     private let handle: FileHandle
     private var entry: Entry
@@ -353,7 +354,8 @@ final class SingleJournal {
         try handle.write(contentsOf:line)
         try handle.synchronize()
     }
-    func finish(_ state:String, stamps:[String]?) throws {
+    func finish(_ state:String, stamps:[String]?, detail:String? = nil) throws {
+        if state == "failed" { entry.detail = detail.map { String(decoding:$0.utf8.prefix(4096),as:UTF8.self) } }
         defer { try? handle.close() }
         entry.state = state
         entry.stamps = stamps
@@ -391,6 +393,7 @@ final class SingleJournal {
             info["output_ready"] = row.state == "done"
             info["frame"] = row.frame
             info["frames"] = row.frames
+            if row.state == "failed" { info["detail"] = row.detail ?? "The earlier job failed without a saved diagnostic." }
             if row.state == "done" {
                 guard let stamps = row.stamps, stamps.count == row.names.count,
                       zip(row.names,stamps).allSatisfy({ RenderLog.stamp(directory.appendingPathComponent($0.0)) == $0.1 })
@@ -415,6 +418,6 @@ final class SingleJournal {
         }
         let row = try read(job)
         if row["state"] as? String == "done" { return try RenderTask.inspect(row,directory:directory,args:args) }
-        return try result(row)
+        return try result(row, failed:row["state"] as? String == "failed")
     }
 }

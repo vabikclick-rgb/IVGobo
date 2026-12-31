@@ -155,9 +155,16 @@ impl Drop for Stage {
         if let Ok(entries) = fs::read_dir(&self.dir) {
             for entry in entries.flatten() {
                 let name = entry.file_name();
-                let Some(uuid) = name.to_str().and_then(|s| s.strip_prefix(".bake-"))
-                    .and_then(|s| s.strip_suffix(".part")) else { continue };
-                if uuid.len() == 36 && uuid.bytes().all(|b| b.is_ascii_hexdigit() || b == b'-') {
+                let Some(name) = name.to_str() else { continue };
+                let token = name.strip_prefix(".bake-").and_then(|s| s.strip_suffix(".part"))
+                    .or_else(|| name.strip_prefix(".audio-").and_then(|s| {
+                        s.strip_suffix(".mix.mov").or_else(|| s.strip_suffix(".mov"))
+                            .or_else(|| s.strip_suffix(".mp4"))
+                    }));
+                let Some(uuid) = token else { continue };
+                if uuid.len() == 36 && uuid.bytes().enumerate().all(|(i, b)| {
+                    if matches!(i, 8 | 13 | 18 | 23) { b == b'-' } else { b.is_ascii_hexdigit() }
+                }) {
                     let _ = fs::remove_file(entry.path());
                 }
             }
@@ -168,7 +175,15 @@ impl Drop for Stage {
 
 fn worker() -> Result<Command, String> {
     let exe = env::current_exe().map_err(|e| e.to_string())?;
-    Ok(Command::new(exe.with_file_name("ivgobo-mac")))
+    let mut child = Command::new(exe.with_file_name("ivgobo-mac"));
+    child.env_clear();
+    for key in ["HOME", "USER", "LOGNAME", "PATH", "TMPDIR", "LANG", "TZ", "LC_ALL", "LC_CTYPE",
+        "__CF_USER_TEXT_ENCODING", "CFFIXED_USER_HOME", "IVGOBO_MONITOR", "IVGOBO_MONITOR_CHANNEL",
+        "IVGOBO_UPDATE_LAB_ROOT", "IVGOBO_LAB_PROJECT", "IVGOBO_BAKE", "IVGOBO_PROGRESS",
+        "IVGOBO_JOB_OPTIONS", "IVGOBO_PROJECT_SCOPE", "IVGOBO_SUFFIXES"] {
+        if let Some(value) = env::var_os(key) { child.env(key, value); }
+    }
+    Ok(child)
 }
 
 fn render(job: Job, html: String, supervised: bool, project_assets: bool) -> Result<(), String> {
